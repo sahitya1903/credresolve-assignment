@@ -84,8 +84,9 @@ def analyze(lead_id: str, conv_id: int) -> dict:
                                 system=prompts.ANALYSIS_SYSTEM, prompt=context, schema=prompts.ANALYSIS_SCHEMA,
                                 lead_id=lead_id, conversation_id=conv_id)
         data["_source"] = "llm"
-    except (llm.LLMUnavailable, json.JSONDecodeError, ValueError):
+    except Exception as e:  # any model/parse failure -> heuristic, so CRM fields never go stale
         data = heuristic(transcript, lead)
+        data["_error"] = f"{type(e).__name__}: {str(e)[:200]}"
     return data
 
 

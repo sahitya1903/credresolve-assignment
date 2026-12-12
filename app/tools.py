@@ -301,14 +301,13 @@ def t_send_payment_link(ctx: ToolContext) -> dict:
     db.insert("payments", {"lead_id": ctx.lead_id, "booking_id": booking["id"], "amount": fee,
                            "purpose": "survey_token", "token": token, "status": "created",
                            "created_at": clock.now_iso()})
+    # Send on the channel the customer is talking on; fall back to their preferred messaging channel.
     lead = db.get_lead(ctx.lead_id)
-    channel = lead["preferred_channel"] if lead["preferred_channel"] in ("whatsapp", "sms", "email") else "whatsapp"
-    if ctx.channel in ("whatsapp", "sms", "email"):
-        channel = ctx.channel
+    channel = ctx.channel if ctx.channel in ("web", "whatsapp", "sms", "email") else (
+        lead["preferred_channel"] if lead["preferred_channel"] in ("whatsapp", "sms", "email") else "whatsapp")
     link = f"/pay/{token}"
-    channels.send_to_lead(ctx.lead_id, channel if channel != ctx.channel else ctx.channel,
-                          f"Arka Solar Homes - secure payment link for your Rs {fee} refundable site-survey "
-                          f"booking token: {link}", kind="payment_link")
+    channels.send_to_lead(ctx.lead_id, channel, f"Arka Solar Homes - secure payment link for your Rs {fee} refundable "
+                                                f"site-survey booking token: {link}", kind="payment_link")
     db.log_event(ctx.lead_id, "payment_link_sent", {"token": token, "amount": fee})
     from . import followup
     followup.schedule(ctx.lead_id, "payment_reminder", hours=4, reason="Payment link not yet paid",
