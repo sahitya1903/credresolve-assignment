@@ -220,7 +220,7 @@ def _template(lead: dict, f: dict) -> str:
     qpart = (f" - the {q['kw']:g} kW {q['sku'].replace('ARKA-', '').title()} option we discussed comes to "
              f"Rs {q['net_price']:,.0f} after subsidy") if q else ""
     return (f"Hi {first}, following up on our chat about solar for your home{qpart}. Happy to answer any questions, "
-            f"or book a free, refundable site survey whenever you're ready.{stop_note}")
+            f"or book a site survey (Rs 999 refundable token) whenever you're ready.{stop_note}")
 
 
 def compose(lead: dict, f: dict) -> tuple[str, str]:

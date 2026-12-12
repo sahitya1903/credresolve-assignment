@@ -224,7 +224,10 @@ def t_recommend_system(ctx: ToolContext, monthly_bill_inr: float | None = None, 
             out["options"].append({"sku": sku, "viable": False, "notes": rec["notes"]})
             continue
         kw = rec["recommended_kw"] if sku != "ARKA-HYBRID" else max(3, rec["recommended_kw"])
-        q = catalog.quote(sku, kw, city=city, monthly_units=rec.get("monthly_units_estimated"))
+        # exact (unrounded) consumption, so the saving cap equals the bill rather than a rounded proxy
+        units = monthly_units_kwh or (monthly_bill_inr / catalog.tariff_for(city) if monthly_bill_inr
+                                      else rec.get("monthly_units_estimated"))
+        q = catalog.quote(sku, kw, city=city, monthly_units=units)
         out["options"].append({"sku": sku, "sizing": rec, "quote": q})
         _save_quote(ctx.lead_id, q)
     out["note"] = "Quote the numbers exactly as given. Subsidy is credited after commissioning."

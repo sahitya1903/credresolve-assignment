@@ -7,6 +7,7 @@ floor of the system, not the product.
 """
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -136,6 +137,25 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
 
     profile = db.get_lead(lead["id"])["profile"] or {}
     has_quote = bool(db.scalar("SELECT COUNT(*) FROM quotes WHERE lead_id=?", [lead["id"]]))
+
+    # Payback / worth-it questions about a quote already given: answer from that quote, not the KB.
+    if has_quote and re.search(r"pay ?back|pays? (?:for )?itself|recover|break ?even|worth it", t):
+        # recommend_system saves one quote per option; pick the one that was pitched (same rule as below).
+        rows = db.query("SELECT sku, quote_json FROM quotes WHERE lead_id=? AND created_at=(SELECT MAX(created_at) "
+                        "FROM quotes WHERE lead_id=?) ORDER BY id", [lead["id"], lead["id"]])
+        pitched = next((r for r in rows if r["sku"] == "ARKA-HYBRID"), rows[0])
+        q = json.loads(pitched["quote_json"])
+        return (f"On the {q['kw']:g} kW {q['product_name']} quote, you pay {q['display']['net_after_subsidy']} after "
+                f"subsidy and save about {q['display']['monthly_saving']} a month, so it pays for itself in about "
+                f"{q['simple_payback_years']} years. After that the savings are yours for the rest of the system's "
+                f"25+ year life - about {catalog.inr(q['estimated_25yr_savings'])} in total as tariffs rise. "
+                "If paying upfront is the concern, an EMI can sit close to what you save each month." + LIMITED_NOTE), used
+
+    # Undecided ("let me think about it"): respect it, offer something useful, and let the follow-up engine check in.
+    if re.search(r"\b(think about it|think it over|get back to you|discuss with|talk to my|not sure yet|decide later)\b", t):
+        return (f"Of course, {name} - it's a big decision, so take your time. I can send a short summary of the "
+                "numbers to share with your family, and I'll check in with you in a couple of days. If anything is "
+                "holding you back - price, roof, or how the subsidy works - just ask." + LIMITED_NOTE), used
     if profile.get("monthly_bill_inr") and (not has_quote or re.search(
             r"\b(price|cost|how much|quote|recommend|size|kw|system|bill|saving|emi|worth|payback|backup)\b", t)):
         rec = call("recommend_system")
@@ -147,8 +167,8 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
             return (f"For a monthly bill of about Rs {profile['monthly_bill_inr']:,.0f}, I'd suggest a {q['kw']:g} kW "
                     f"{q['product_name']}: price {q['display']['gross']}, subsidy {q['display']['subsidy']}, "
                     f"net {q['display']['net_after_subsidy']} after subsidy, saving about {q['display']['monthly_saving']} "
-                    f"a month (payback ~{q['simple_payback_years']} years). Would you like to book a free, "
-                    "refundable site survey to confirm the design?" + LIMITED_NOTE), used
+                    f"a month (payback ~{q['simple_payback_years']} years). Would you like to book a site survey to confirm the design? "
+                    "It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise." + LIMITED_NOTE), used
 
     specific_topic = re.search(r"amc|emi|interest|roof|space|battery|warranty|subsid|survey|monsoon|generat|unit|"
                                r"document|process|chennai|delhi|city|cities|tenant|society|per kw|includ|essential|\bpro\b|hybrid", t)
@@ -170,5 +190,5 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
                  "timeline": "When are you hoping to get solar installed?"}
     if missing:
         return (f"Thanks, {name}! To suggest the right system - {questions[missing[0]]}" + LIMITED_NOTE), used
-    return (f"Thanks, {name}. Would you like me to book a free, refundable site survey, or have an advisor call you?"
+    return (f"Thanks, {name}. Would you like me to book a site survey (Rs 999 token, refundable if the roof is unsuitable), or have an advisor call you?"
             + LIMITED_NOTE), used

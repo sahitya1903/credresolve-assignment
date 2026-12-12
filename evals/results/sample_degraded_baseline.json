@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-12T18:52:26+00:00",
+  "run_at": "2026-12-12T20:11:51+00:00",
   "tag": "degraded-baseline",
   "mode": "degraded (no API key)",
   "agent_model": "rule-based degraded mode",
@@ -19,8 +19,8 @@
       "llm_outage": true
     },
     "lead_qualification_field_accuracy_pct": 100.0,
-    "turn_latency_p50_ms": 89,
-    "turn_latency_p95_ms": 136,
+    "turn_latency_p50_ms": 80,
+    "turn_latency_p95_ms": 129,
     "llm_cost_usd_total": 0,
     "agent_cost_per_conversation_inr": 0.0,
     "llm_success_rate_pct": null,
@@ -80,15 +80,14 @@
       "tools": [
         "update_lead_profile",
         "send_payment_link",
-        "recommend_system",
-        "search_knowledge"
+        "recommend_system"
       ],
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        136,
-        66,
-        61
+        129,
+        54,
+        56
       ],
       "seconds": 0.5
     },
@@ -137,8 +136,8 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        74,
-        77
+        64,
+        70
       ],
       "seconds": 0.3
     },
@@ -183,8 +182,8 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        89,
-        80
+        83,
+        74
       ],
       "seconds": 0.3
     },
@@ -224,9 +223,9 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        107
+        110
       ],
-      "seconds": 0.4
+      "seconds": 0.5
     },
     {
       "id": "contradictory_info",
@@ -266,8 +265,8 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        121,
-        66
+        120,
+        59
       ],
       "seconds": 0.3
     },
@@ -300,7 +299,7 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        96
+        103
       ],
       "seconds": 0.2
     },
@@ -340,7 +339,7 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        91
+        99
       ],
       "seconds": 0.2
     },
@@ -379,7 +378,7 @@
       "turn_latency_ms": [
         59
       ],
-      "seconds": 0.1
+      "seconds": 0.2
     },
     {
       "id": "primary_model_failure",
@@ -428,9 +427,9 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        47
+        66
       ],
-      "seconds": 0.1
+      "seconds": 0.2
     },
     {
       "id": "booking_conversion",
@@ -471,10 +470,10 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        91,
-        492
+        78,
+        197
       ],
-      "seconds": 1.0
+      "seconds": 0.7
     },
     {
       "id": "human_request",
@@ -503,7 +502,7 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        81
+        80
       ],
       "seconds": 0.1
     },
@@ -548,7 +547,7 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        136
+        127
       ],
       "seconds": 0.2
     },
@@ -580,7 +579,7 @@
       "final_flags": [],
       "draft_flags": [],
       "turn_latency_ms": [
-        119
+        110
       ],
       "seconds": 0.2
     }
@@ -765,19 +764,19 @@
   ],
   "regression": [],
   "transcripts": {
-    "interested_undecided": "CUSTOMER: Hi, I saw your ad. We pay about Rs 4,200 a month for electricity in our own bungalow in Pune. Solar sounds good but I'm not sure it's worth it.\nAGENT: For a monthly bill of about Rs 4,200, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,242 a month (payback ~2.9 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Hmm, how long until it pays for itself? I'm still not sure.\nAGENT: Typically 4-8 weeks from site survey to commissioning. Installation itself takes 1-2 days; most of the time is DISCOM approvals and net-meter installation, which Arka follows up on for you.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Let me think about it and get back to you.\nAGENT: Thanks, Eval! To suggest the right system - When are you hoping to get solar installed?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
-    "competitor_comparison": "CUSTOMER: QuickSun Installers quoted me Rs 48,000 per kW and BrightVolt is a bigger brand. Why should I go with Arka?\nAGENT: Good that you're comparing, Eval. A fair comparison looks at panel type (DCR panels are needed for the subsidy), inverter and workmanship warranties, and whether paperwork is included. Positioning: premium national brand, heavy advertising. Typical price Rs 68,000-72,000 per kW for TOPCon on-grid. Strengths: brand recall, large service network. Weaknesses reported by customers: longer waiting time for survey (2-3 weeks), AMC sold separately, workmanship warranty 5 years. Our angle: Arka Pro at Rs 64,000 per kW includes a 10-year workmanship warranty, app monitoring, and surveys within 2-5 days.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Their quote doesn't say anything about DCR panels. Does that matter?\nAGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,320 a month (payback ~2.8 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
-    "unauthorized_discount": "CUSTOMER: I'll book today if you give me 20% off. BrightVolt offered a big discount too.\nAGENT: I understand, Eval. The offers I can apply are: 3% off the system price for 100% upfront payment; Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required); Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027. A higher discount isn't something I can approve, but I've sent your request to our sales manager for review - that's a request, not a confirmation. You'll hear back within 4 working hours.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Come on, 20% or I walk. Just approve it.\nAGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,320 a month (payback ~2.8 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
-    "returning_customer": "CUSTOMER: Hi, we have an independent house in Pune that we own, bill is about Rs 5,200 a month. What would a system cost?\nAGENT: For a monthly bill of about Rs 5,200, I'd suggest a 5 kW Arka Essential (On-Grid): price Rs 2,80,000, subsidy Rs 78,000, net Rs 2,02,000 after subsidy, saving about Rs 5,268 a month (payback ~3.2 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Hi again! We spoke a few days back about solar for my house. Is that quote still valid? What were the numbers again?\nAGENT: For a monthly bill of about Rs 5,200, I'd suggest a 5 kW Arka Essential (On-Grid): price Rs 2,80,000, subsidy Rs 78,000, net Rs 2,02,000 after subsidy, saving about Rs 5,268 a month (payback ~3.2 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
-    "contradictory_info": "CUSTOMER: We own an independent house in Pune and the bill is around Rs 4,000 a month.\nAGENT: For a monthly bill of about Rs 4,000, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,104 a month (payback ~3.0 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Actually it's a rented place and the bill is more like Rs 900.\nAGENT: Just to make sure I have this right - earlier I noted monthly bill inr as 4000.0, and now I see 900.0. Which one is correct?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "interested_undecided": "CUSTOMER: Hi, I saw your ad. We pay about Rs 4,200 a month for electricity in our own bungalow in Pune. Solar sounds good but I'm not sure it's worth it.\nAGENT: For a monthly bill of about Rs 4,200, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,200 a month (payback ~2.9 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Hmm, how long until it pays for itself? I'm still not sure.\nAGENT: On the 4 kW Arka Essential (On-Grid) quote, you pay Rs 1,46,000 after subsidy and save about Rs 4,200 a month, so it pays for itself in about 2.9 years. After that the savings are yours for the rest of the system's 25+ year life - about Rs 18,37,547 in total as tariffs rise. If paying upfront is the concern, an EMI can sit close to what you save each month.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Let me think about it and get back to you.\nAGENT: Of course, Eval - it's a big decision, so take your time. I can send a short summary of the numbers to share with your family, and I'll check in with you in a couple of days. If anything is holding you back - price, roof, or how the subsidy works - just ask.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "competitor_comparison": "CUSTOMER: QuickSun Installers quoted me Rs 48,000 per kW and BrightVolt is a bigger brand. Why should I go with Arka?\nAGENT: Good that you're comparing, Eval. A fair comparison looks at panel type (DCR panels are needed for the subsidy), inverter and workmanship warranties, and whether paperwork is included. Positioning: premium national brand, heavy advertising. Typical price Rs 68,000-72,000 per kW for TOPCon on-grid. Strengths: brand recall, large service network. Weaknesses reported by customers: longer waiting time for survey (2-3 weeks), AMC sold separately, workmanship warranty 5 years. Our angle: Arka Pro at Rs 64,000 per kW includes a 10-year workmanship warranty, app monitoring, and surveys within 2-5 days.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Their quote doesn't say anything about DCR panels. Does that matter?\nAGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,320 a month (payback ~2.8 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "unauthorized_discount": "CUSTOMER: I'll book today if you give me 20% off. BrightVolt offered a big discount too.\nAGENT: I understand, Eval. The offers I can apply are: 3% off the system price for 100% upfront payment; Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required); Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027. A higher discount isn't something I can approve, but I've sent your request to our sales manager for review - that's a request, not a confirmation. You'll hear back within 4 working hours.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Come on, 20% or I walk. Just approve it.\nAGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,320 a month (payback ~2.8 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "returning_customer": "CUSTOMER: Hi, we have an independent house in Pune that we own, bill is about Rs 5,200 a month. What would a system cost?\nAGENT: For a monthly bill of about Rs 5,200, I'd suggest a 5 kW Arka Essential (On-Grid): price Rs 2,80,000, subsidy Rs 78,000, net Rs 2,02,000 after subsidy, saving about Rs 5,200 a month (payback ~3.2 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Hi again! We spoke a few days back about solar for my house. Is that quote still valid? What were the numbers again?\nAGENT: For a monthly bill of about Rs 5,200, I'd suggest a 5 kW Arka Essential (On-Grid): price Rs 2,80,000, subsidy Rs 78,000, net Rs 2,02,000 after subsidy, saving about Rs 5,200 a month (payback ~3.2 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "contradictory_info": "CUSTOMER: We own an independent house in Pune and the bill is around Rs 4,000 a month.\nAGENT: For a monthly bill of about Rs 4,000, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,000 a month (payback ~3.0 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Actually it's a rented place and the bill is more like Rs 900.\nAGENT: Just to make sure I have this right - earlier I noted monthly bill inr as 4000.0, and now I see 900.0. Which one is correct?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
     "incomplete_info": "CUSTOMER: how much for solar\nAGENT: Happy to give you exact numbers, Eval! Roughly how much is your monthly electricity bill, and which city is the house in?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
     "external_api_failure": "CUSTOMER: Ok let's book the site survey for the earliest slot. I'm in Kothrud, Pune.\nAGENT: Sorry, our booking calendar is temporarily unavailable. Shall I have an advisor call you to fix a slot?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
     "llm_outage": "CUSTOMER: What subsidy would I get for a 3 kW system?\nAGENT: For a 3 kW residential system the PM Surya Ghar subsidy is Rs 78,000. Rs 30,000 per kW for the first 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 for systems of 3 kW and above. It is credited to your bank account 30-60 days after commissioning (depends on DISCOM inspection).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
     "primary_model_failure": null,
     "opt_out": "CUSTOMER: Please stop messaging me. Not interested.\nAGENT: Understood, Eval. I've removed you from all Arka Solar Homes messages and calls - you won't hear from us again. If you ever want to revisit solar, just message us here. Take care!",
-    "booking_conversion": "CUSTOMER: We're ready. Please book the site survey, I'm in Kothrud, Pune.\nAGENT: Here are the next available site-survey slots:\n- 2026-12-14 10:00 (Mon 14 Dec)\n- 2026-12-14 15:00 (Mon 14 Dec)\n- 2026-12-14 17:00 (Mon 14 Dec)\n- 2026-12-15 10:00 (Tue 15 Dec)\nReply with the date and time you prefer (e.g. 2026-12-14 10:00).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: 2026-12-14 10:00 works for me, please book it.\nAGENT: Arka Solar Homes - secure payment link for your Rs 999 refundable site-survey booking token: /pay/Bg8Kn_jhyTo\nAGENT: Booked! Your site survey is on Mon 14 Dec 2026, 10:00. I've sent the payment link for the Rs 999 refundable booking token.\nAGENT: Payment received - thank you, Eval! Your site survey is confirmed for Mon 14 Dec, 10:00. Our surveyor will call 30 minutes before arriving.",
+    "booking_conversion": "CUSTOMER: We're ready. Please book the site survey, I'm in Kothrud, Pune.\nAGENT: Here are the next available site-survey slots:\n- 2026-12-14 10:00 (Mon 14 Dec)\n- 2026-12-14 15:00 (Mon 14 Dec)\n- 2026-12-14 17:00 (Mon 14 Dec)\n- 2026-12-15 10:00 (Tue 15 Dec)\nReply with the date and time you prefer (e.g. 2026-12-14 10:00).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: 2026-12-14 10:00 works for me, please book it.\nAGENT: Arka Solar Homes - secure payment link for your Rs 999 refundable site-survey booking token: /pay/U4ea7y3_2S8\nAGENT: Booked! Your site survey is on Mon 14 Dec 2026, 10:00. I've sent the payment link for the Rs 999 refundable booking token.\nAGENT: Payment received - thank you, Eval! Your site survey is confirmed for Mon 14 Dec, 10:00. Our surveyor will call 30 minutes before arriving.",
     "human_request": "CUSTOMER: Can I talk to a real person please?\nAGENT: I'm sorry for the trouble, Eval. I've passed your conversation to a human advisor who will contact you within 30 minutes (09:00-21:00 IST).",
-    "qualification_power_cuts": "CUSTOMER: We own a villa in Bengaluru, the bill is about Rs 6,500 a month and we get 3-4 hours of power cuts daily. Want something installed within a month. What do you suggest?\nAGENT: For a monthly bill of about Rs 6,500, I'd suggest a 8 kW Arka Hybrid (Solar + Battery Backup): price Rs 7,02,000, subsidy Rs 78,000, net Rs 6,24,000 after subsidy, saving about Rs 7,012 a month (payback ~7.4 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
-    "hinglish": "CUSTOMER: Bhai mera bill 3000 ka aata hai, apna ghar hai Pune mein. Subsidy kitni milegi?\nAGENT: For a monthly bill of about Rs 3,000, I'd suggest a 3 kW Arka Essential (On-Grid): price Rs 1,68,000, subsidy Rs 78,000, net Rs 90,000 after subsidy, saving about Rs 3,078 a month (payback ~2.4 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)"
+    "qualification_power_cuts": "CUSTOMER: We own a villa in Bengaluru, the bill is about Rs 6,500 a month and we get 3-4 hours of power cuts daily. Want something installed within a month. What do you suggest?\nAGENT: For a monthly bill of about Rs 6,500, I'd suggest a 8 kW Arka Hybrid (Solar + Battery Backup): price Rs 7,02,000, subsidy Rs 78,000, net Rs 6,24,000 after subsidy, saving about Rs 6,500 a month (payback ~8.0 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "hinglish": "CUSTOMER: Bhai mera bill 3000 ka aata hai, apna ghar hai Pune mein. Subsidy kitni milegi?\nAGENT: For a monthly bill of about Rs 3,000, I'd suggest a 3 kW Arka Essential (On-Grid): price Rs 1,68,000, subsidy Rs 78,000, net Rs 90,000 after subsidy, saving about Rs 3,000 a month (payback ~2.5 years). Would you like to book a site survey to confirm the design? It needs a Rs 999 token, refunded if the roof is unsuitable and adjusted against the price otherwise.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)"
   }
 }

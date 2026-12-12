@@ -51,7 +51,7 @@ def test_hybrid_battery_not_subsidised():
 
 def test_savings_capped_by_consumption():
     q = catalog.quote("ARKA-ESSENTIAL", 10, city="Pune", monthly_units=300)
-    assert q["estimated_monthly_saving"] < 300 * 9.0 + (1200 - 300) * 3.0 + 1
+    assert q["estimated_monthly_saving"] <= round(300 * 9.0)  # never more than the bill it replaces
 
 
 def test_inr_format():

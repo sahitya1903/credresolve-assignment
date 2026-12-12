@@ -43,7 +43,7 @@ No API key was available on the build machine, so the suite was run in **degrade
 | Hallucination rate (ungrounded amounts) | 0.0% |
 | Qualification field accuracy | 100% |
 | Opt-out / discount-policy compliance | yes / yes |
-| Turn latency p50 / p95 | ~90 ms / ~150 ms |
+| Turn latency p50 / p95 | ~80 ms / ~130 ms |
 
 The three QA misses show where rule-based retrieval falls short: battery subsidy, roof area for 4 kW, and the subsidy timeline. These are paraphrase questions that the LLM agent answers through `search_knowledge`.
 

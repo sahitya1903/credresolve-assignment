@@ -30,7 +30,7 @@ One FastAPI process holds the API, the static UI and the scheduler thread. State
 
 | Module | Responsibility |
 |---|---|
-| `catalog.py` | Loads `data/catalog.json` (hot-reload). **Deterministic pricing engine**: sizing from the bill, subsidy, line items, discount rules (with the 5% cap), EMI, savings (capped by consumption, surplus at the export rate), payback, survey slots. |
+| `catalog.py` | Loads `data/catalog.json` (hot-reload). **Deterministic pricing engine**: sizing from the bill, subsidy, line items, discount rules (with the 5% cap), EMI, savings (conservative: never more than the current bill), payback, survey slots. |
 | `kb.py` | BM25 retrieval over `data/kb/*.md` plus sections **generated from the catalog**, so prices in answers can never drift from prices in quotes. |
 | `llm.py` | Gateway. Fallback chain, failure injection, refusal handling (server-side fallbacks enabled), and per-call logging of tokens, cost, latency and cache hits. |
 | `agent.py` | The conversation turn: pre-checks, tool loop, guardrail rewrite, degraded fallback, trace. |

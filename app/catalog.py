@@ -168,10 +168,10 @@ def quote(sku: str, kw: float, battery_kwh: float | None = None, addons: list[st
     a = catalog()["assumptions"]
     tariff = tariff_for(city)
     monthly_gen = kw * a["generation_kwh_per_kw_per_month"] * (1 + p.get("generation_boost_pct", 0) / 100)
-    # Self-consumed units save the full tariff; surplus exported under net metering earns a low settlement rate.
+    # Conservative: only self-consumed units count, so the claimed saving never exceeds today's bill. Surplus
+    # exported under net metering earns a small annual settlement that is deliberately left out of the pitch.
     if monthly_units:
-        self_used = min(monthly_gen, monthly_units)
-        monthly_saving = self_used * tariff + (monthly_gen - self_used) * a.get("net_metering_export_rate_inr_per_kwh", 3.0)
+        monthly_saving = min(monthly_gen, monthly_units) * tariff
     else:
         monthly_saving = monthly_gen * tariff
     payback_years = net / (monthly_saving * 12) if monthly_saving else None
