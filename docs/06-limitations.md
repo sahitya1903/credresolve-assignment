@@ -1,0 +1,34 @@
+# 6. Limitations and next steps
+
+## What has been verified and what hasn't
+
+| Area | Status |
+|---|---|
+| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (26 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
+| LLM agent loop (request shape, tool loop, rewrite, fallback, degraded fallback) | Verified only against a **fake Anthropic client** in `tests/test_llm_loop.py` |
+| LLM agent against the real API | **Not run.** There were no credentials on the build machine. The first thing to do with a key: `python -m evals.run_evals` and `python -m evals.benchmark_models` |
+| Docker image / Render deploy | Files written (`Dockerfile`, `render.yaml`, `scripts/bootstrap.py`). **Not built or deployed**: the Docker daemon wasn't running, and deployment needs the owner's Render account |
+| Dashboard figures in the seeded demo | **Synthetic.** The seeder backdates 90 fictional leads and writes plausible LLM-call logs, tagged `prompt_version = seed-synthetic`. They show what the dashboard and report look like; they are not measurements |
+| Lead-scoring model | Trained on **simulated** outcomes (holdout AUC 0.84). It needs retraining on real outcomes before its scores mean anything |
+
+## Known limitations
+
+1. **Channels are simulated.** WhatsApp, SMS, email and calls go to an outbox table. Production needs a WhatsApp Business Solution Provider (with approved templates for messages outside the 24-hour window), an SMS gateway with DLT-registered templates, and an email provider.
+2. **Voice is browser-only.** Web Speech API in Chrome. A phone agent needs telephony, streaming speech recognition tuned for Indian English and Hindi, and lower-latency turns, which means a faster model or streaming.
+3. **Retrieval is lexical (BM25).** Fine for a small, term-heavy KB. Paraphrases and Hinglish queries can miss; this caused the 3 QA misses in degraded mode. Next step: hybrid BM25 plus embeddings.
+4. **Single process, SQLite.** Good for a demo and a small team. To scale: Postgres, a job queue (follow-ups, analysis, reports) and several stateless API workers. The per-lead lock in `analysis.py` is process-local today.
+5. **Payment and booking are mocks.** The payment page and survey calendar are simulated, though the failure modes are realistic and can be injected. A real gateway needs webhooks, idempotency keys and reconciliation.
+6. **Guardrails check numbers, not every claim.** The grounding check covers money amounts and discount and guarantee language. A wrong non-numeric claim (for example a warranty term) is caught only by the judge or analyst review, not before sending.
+7. **Language.** The prompt handles English, Hindi and Hinglish. Other Indian languages (Marathi, Tamil, Telugu, Kannada, Gujarati) aren't evaluated.
+8. **The LLM judge is one model.** Its scores should be calibrated against a human-graded sample (about 50 conversations) before anyone trusts them.
+9. **Consent capture is assumed.** Leads are treated as having consented through the ad form. A production system needs auditable consent records per channel and purpose (DPDP Act 2023).
+10. **No authentication on the customer side.** Anyone with the URL can chat as any lead in the demo. Production needs signed per-lead links or a channel identity.
+
+## Next steps, in priority order
+
+1. Run the LLM evals and benchmark; choose Opus or Sonnet using the decision rule; publish the numbers in `docs/03`.
+2. Deploy to Render; put basic auth on `/dashboard`.
+3. Run 100 LLM-simulated conversations (`scripts/simulate_traffic.py`), review the flags, and seed the regression set.
+4. Hybrid retrieval, plus claim-level grounding for warranties and timelines.
+5. Real WhatsApp integration (templates, 24-hour session rules) and a payment-gateway webhook.
+6. Retrain lead scoring on the first ~500 real outcomes; A/B test follow-up timing policies.
