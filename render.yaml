@@ -1,21 +1,20 @@
-# Render.com blueprint - one click deploy: New + -> Blueprint -> point at this repo.
+# Render blueprint (New -> Blueprint; Render asks for a card for Blueprints - without one, create the web
+# service by hand as the README describes). Free plan: the instance sleeps after
+# 15 min without traffic, so point a free uptime monitor at /api/health every 5 min to keep it awake (see README).
+# No persistent disk on the free plan: the container reseeds synthetic demo data whenever it restarts.
 services:
   - type: web
     name: arka-ai-sales-agent
     runtime: docker
-    plan: starter            # needs a persistent disk; the free plan has none (data would reset on deploy)
+    plan: free
+    region: singapore          # closest Render region to India
     healthCheckPath: /api/health
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 1
+    autoDeploy: true
     envVars:
-      - key: DB_PATH
-        value: /data/arka.db    # absolute path on the persistent disk
       - key: ANTHROPIC_API_KEY
-        sync: false             # set in the Render dashboard
+        sync: false            # optional; leave empty for degraded (rule-based) mode
       - key: ADMIN_TOKEN
-        generateValue: true
+        generateValue: true    # copy from the Environment tab and share with reviewers
       - key: AGENT_MODEL
         value: claude-opus-5-5
       - key: AGENT_FALLBACK_MODEL

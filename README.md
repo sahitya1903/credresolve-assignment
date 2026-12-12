@@ -50,15 +50,32 @@ python -m evals.benchmark_models       # model x effort grid (needs a key; about
 python -m scripts.simulate_traffic     # LLM-simulated customers talking to the agent (needs a key)
 ```
 
-## Deploy
+## Deploy (Render free tier, kept awake)
 
-The repo includes a `Dockerfile` and a Render blueprint, `render.yaml`. To deploy:
+The app runs as one Docker container on a free Render web service. Render's free services sleep after 15 minutes without traffic. A free uptime monitor pinging the health endpoint every 5 minutes keeps the app awake, so visitors never hit a cold start. The scheduler (follow-ups, the 19:00 report) also keeps running. One always-on service fits within Render's 750 free instance-hours a month.
 
-1. Push the repo to GitHub.
-2. On Render, choose **New → Blueprint** and pick the repo.
-3. Set `ANTHROPIC_API_KEY` when prompted.
+**Create the web service by hand.** Render asks for a card only for Blueprints.
 
-Render generates `ADMIN_TOKEN`. SQLite lives on a 1 GB persistent disk at `/data`. On first boot `scripts.bootstrap` creates the schema and seeds demo data if the database is empty. Any Docker host works the same way:
+1. Sign in at render.com with GitHub. Choose **New → Web Service** and pick this repository.
+2. Settings:
+   - **Language/Runtime:** Docker (detected from the `Dockerfile`)
+   - **Branch:** `main`
+   - **Region:** Singapore
+   - **Instance type:** Free
+3. **Environment variables:**
+   - `ADMIN_TOKEN`: a password of your choice. The control panel needs it; share it with reviewers.
+   - `ANTHROPIC_API_KEY`: optional. Leave it out to run in degraded (rule-based) mode.
+4. **Advanced → Health Check Path:** `/api/health`. Then click **Deploy Web Service**.
+5. Wait for the first deploy to finish. The URL looks like `https://<service-name>.onrender.com`. On a fresh container `scripts.bootstrap` creates the schema and seeds 90 synthetic leads.
+6. Keep it awake: create a free account at uptimerobot.com and add an **HTTP(s)** monitor on `https://<service-name>.onrender.com/api/health` with a **5-minute** interval.
+
+Free instances have no persistent disk. A redeploy or restart reseeds the demo data and discards anything created since. Every push to `main` redeploys automatically.
+
+`render.yaml` holds the same settings as a Blueprint (**New → Blueprint**), for accounts that have a card on file.
+
+**If you add an API key to a public URL, set a monthly spend limit in the Anthropic Console.** Anyone with the link can chat, and each conversation costs real money.
+
+The same image runs on any Docker host:
 
 ```bash
 docker build -t arka . && docker run -p 8000:8000 -e ANTHROPIC_API_KEY=... arka

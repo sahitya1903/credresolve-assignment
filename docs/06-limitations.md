@@ -7,7 +7,9 @@
 | Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (26 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
 | LLM agent loop (request shape, tool loop, rewrite, fallback, degraded fallback) | Verified only against a **fake Anthropic client** in `tests/test_llm_loop.py` |
 | LLM agent against the real API | **Not run.** There were no credentials on the build machine. The first thing to do with a key: `python -m evals.run_evals` and `python -m evals.benchmark_models` |
-| Docker image / Render deploy | Files written (`Dockerfile`, `render.yaml`, `scripts/bootstrap.py`). **Not built or deployed**: the Docker daemon wasn't running, and deployment needs the owner's Render account |
+| Docker image | Built and run locally: it starts in ~10 s as a non-root user and seeds itself; every page loads, and chat, reports, failure switches and file writes work |
+| Render deploy | Blueprint written (`render.yaml`, free plan). **Not deployed from here**: deployment needs the owner's Render account |
+| Data persistence on Render free | **None.** No persistent disk: a redeploy or restart reseeds the demo data. Production would use a managed database |
 | Dashboard figures in the seeded demo | **Synthetic.** The seeder backdates 90 fictional leads and writes plausible LLM-call logs, tagged `prompt_version = seed-synthetic`. They show what the dashboard and report look like; they are not measurements |
 | Lead-scoring model | Trained on **simulated** outcomes (holdout AUC 0.84). It needs retraining on real outcomes before its scores mean anything |
 
@@ -27,7 +29,7 @@
 ## Next steps, in priority order
 
 1. Run the LLM evals and benchmark; choose Opus or Sonnet using the decision rule; publish the numbers in `docs/03`.
-2. Deploy to Render; put basic auth on `/dashboard`.
+2. Put basic auth on `/dashboard`, and move to a host with a persistent database before real traffic.
 3. Run 100 LLM-simulated conversations (`scripts/simulate_traffic.py`), review the flags, and seed the regression set.
 4. Hybrid retrieval, plus claim-level grounding for warranties and timelines.
 5. Real WhatsApp integration (templates, 24-hour session rules) and a payment-gateway webhook.
