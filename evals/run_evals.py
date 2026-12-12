@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 from app import agent, clock, db, failures, leads, llm  # noqa: E402
 from app.config import USD_TO_INR, settings  # noqa: E402
 from evals.scenarios import SCENARIOS, Run, resolve_turn  # noqa: E402
+from evals.sim import simulated_customer, transcript_of  # noqa: E402
 
 RESULTS = ROOT / "evals" / "results"
 
@@ -61,25 +62,6 @@ def judge(scn_name: str, focus: str, transcript: str) -> dict | None:
         return data
     except (llm.LLMUnavailable, json.JSONDecodeError):
         return None
-
-
-def simulated_customer(persona: str, transcript: str) -> str | None:
-    try:
-        res = llm.call(purpose="eval_customer_sim", models=[settings.fast_model], max_tokens=2000,
-                       system="You role-play a prospective customer chatting on WhatsApp with a solar company's AI "
-                              "advisor. Stay in persona, write 1-2 short sentences, realistic and sometimes vague. "
-                              "Reply with exactly DONE if the conversation has naturally ended.",
-                       messages=[{"role": "user", "content": f"Your persona: {persona}\n\nConversation so far:\n"
-                                                             f"{transcript}\n\nYour next message:"}])
-        t = res.text.strip()
-        return None if t.upper().startswith("DONE") else t
-    except llm.LLMUnavailable:
-        return None
-
-
-def transcript_of(lead_id: str) -> str:
-    rows = db.query("SELECT role, content FROM messages WHERE lead_id=? ORDER BY id", [lead_id])
-    return "\n".join(f"{'CUSTOMER' if r['role'] == 'customer' else 'AGENT'}: {r['content']}" for r in rows)
 
 
 def run_scenarios(simulate: bool) -> list[dict]:
