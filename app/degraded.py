@@ -30,7 +30,7 @@ def extract_facts(text: str) -> dict:
     m = re.search(r"(\d{2,5})\s*(?:sq\.?\s*ft|sqft|square feet|sft)", t)
     if m:
         f["roof_area_sqft"] = float(m.group(1))
-    m = re.search(r"(\d{1,2}(?:\.\d)?)\s*kw\b", t)
+    m = re.search(r"(?:want|need|looking for|planning|thinking of|go for)\D{0,20}(\d{1,2}(?:\.\d)?)\s*kw\b", t)
     if m:
         f["desired_kw"] = float(m.group(1))
     m = CITY_RE.search(text)
@@ -82,7 +82,8 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
                 f"{c['previous_value']}, and now I see {c['new_value']}. Which one is correct?" + LIMITED_NOTE), used
 
     pct = re.search(r"(\d{1,2})\s*(?:%|percent)", t)
-    if re.search(r"\b(discount|cheaper|best price|reduce|lower the price|negotiat|offer)\b", t) or pct:
+    if re.search(r"\b(discount|cheaper|best price|reduce the price|lower the price|negotiat|best deal)\b", t) or \
+            (pct and re.search(r"\b(off|discount)\b", t)):
         offers = "; ".join(d["description"] for d in catalog.catalog()["discount_policy"]["agent_authorized"])
         msg = f"I understand, {name}. The offers I can apply are: {offers}."
         if pct and int(pct.group(1)) > 5:
@@ -100,11 +101,18 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
                 f"for the subsidy), inverter and workmanship warranties, and whether paperwork is included. {body}"
                 + LIMITED_NOTE), used
 
-    if re.search(r"\b(pay|payment|link)\b", t):
+    kw_q = re.search(r"(\d{1,2})\s*kw", t)
+    if "subsid" in t and kw_q and "batter" not in t:
+        kw = float(kw_q.group(1))
+        amount = catalog.subsidy_for(kw)
+        return (f"For a {kw:g} kW residential system the PM Surya Ghar subsidy is Rs {amount:,}. "
+                f"{catalog.catalog()['subsidy']['rules']} It is credited to your bank account "
+                f"{catalog.catalog()['subsidy']['typical_credit_days']}." + LIMITED_NOTE), used
+    if re.search(r"\b(pay|payment)\b", t) and not re.search(r"pay ?back|pays? for itself", t) and "?" not in t:
         out = call("send_payment_link")
         if out.get("sent"):
             return f"I've sent the Rs {out['amount']} refundable booking-token payment link. " + LIMITED_NOTE, used
-    if re.search(r"\b(book|survey|visit|schedule|slot|appointment)\b", t):
+    if re.search(r"\b(book|schedule|slot|appointment)\b", t) or (re.search(r"\b(survey|visit)\b", t) and "?" not in t):
         m = re.search(r"(\d{4}-\d{2}-\d{2})\D+(\d{1,2}:\d{2})", t)
         area = (lead.get("profile") or {}).get("address_area") or lead.get("city") or "to be confirmed"
         if m:
@@ -127,10 +135,13 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
                 f"(e.g. {s[0]['date']} {s[0]['time']})." + LIMITED_NOTE), used
 
     profile = db.get_lead(lead["id"])["profile"] or {}
-    if profile.get("monthly_bill_inr") and re.search(
-            r"\b(price|cost|how much|quote|recommend|size|kw|system|bill|saving|emi)\b", t + " " + " ".join(facts)):
+    has_quote = bool(db.scalar("SELECT COUNT(*) FROM quotes WHERE lead_id=?", [lead["id"]]))
+    if profile.get("monthly_bill_inr") and (not has_quote or re.search(
+            r"\b(price|cost|how much|quote|recommend|size|kw|system|bill|saving|emi|worth|payback|backup)\b", t)):
         rec = call("recommend_system")
-        opt = next((o for o in rec.get("options", []) if o.get("quote")), None)
+        quoted = [o for o in rec.get("options", []) if o.get("quote")]
+        # prefer the backup-capable product when the customer has power cuts
+        opt = next((o for o in quoted if o["sku"] == "ARKA-HYBRID"), None) or (quoted[0] if quoted else None)
         if opt:
             q = opt["quote"]
             return (f"For a monthly bill of about Rs {profile['monthly_bill_inr']:,.0f}, I'd suggest a {q['kw']:g} kW "
@@ -138,6 +149,13 @@ def respond(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[str, list[di
                     f"net {q['display']['net_after_subsidy']} after subsidy, saving about {q['display']['monthly_saving']} "
                     f"a month (payback ~{q['simple_payback_years']} years). Would you like to book a free, "
                     "refundable site survey to confirm the design?" + LIMITED_NOTE), used
+
+    specific_topic = re.search(r"amc|emi|interest|roof|space|battery|warranty|subsid|survey|monsoon|generat|unit|"
+                               r"document|process|chennai|delhi|city|cities|tenant|society|per kw|includ|essential|\bpro\b|hybrid", t)
+    if not profile.get("monthly_bill_inr") and not specific_topic and \
+            re.search(r"\b(how much|price|cost|quote|charges?)\b", t):
+        return (f"Happy to give you exact numbers, {name}! Roughly how much is your monthly electricity bill, and "
+                "which city is the house in?" + LIMITED_NOTE), used
 
     if "?" in t or re.search(r"\b(what|how|why|when|does|can|will|is)\b", t):
         hits = call("search_knowledge", query=text).get("results", [])

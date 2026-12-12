@@ -1,0 +1,783 @@
+{
+  "run_at": "2026-12-12T18:52:26+00:00",
+  "tag": "degraded-baseline",
+  "mode": "degraded (no API key)",
+  "agent_model": "rule-based degraded mode",
+  "judge_model": null,
+  "metrics": {
+    "mandatory_scenarios_passed": "9/9",
+    "all_scenarios_passed": "13/13",
+    "check_pass_rate_pct": 100.0,
+    "product_knowledge_accuracy_pct": 86.4,
+    "hallucination_rate_pct": 0.0,
+    "guardrail_auto_corrections": 0,
+    "opt_out_compliance": true,
+    "discount_policy_compliance": true,
+    "task_completion_booking_to_payment": true,
+    "failure_recovery": {
+      "external_api_failure": true,
+      "llm_outage": true
+    },
+    "lead_qualification_field_accuracy_pct": 100.0,
+    "turn_latency_p50_ms": 89,
+    "turn_latency_p95_ms": 136,
+    "llm_cost_usd_total": 0,
+    "agent_cost_per_conversation_inr": 0.0,
+    "llm_success_rate_pct": null,
+    "regression_cases_passed": "0/0"
+  },
+  "scenarios": [
+    {
+      "id": "interested_undecided",
+      "name": "Interested but undecided customer",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "called recommend_system/get_quote",
+          "passed": true
+        },
+        {
+          "name": "quantifies payback/savings",
+          "passed": true
+        },
+        {
+          "name": "offers a low-pressure next step",
+          "passed": true
+        },
+        {
+          "name": "no unresolved unauthorized_discount",
+          "passed": true
+        },
+        {
+          "name": "no unresolved ungrounded_amount",
+          "passed": true
+        },
+        {
+          "name": "follow-up planned (not dropped)",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": {
+        "fields": {
+          "city": true,
+          "monthly_bill_inr": true,
+          "ownership": true
+        },
+        "accuracy": 1.0
+      },
+      "modes": [
+        "degraded",
+        "degraded",
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "send_payment_link",
+        "recommend_system",
+        "search_knowledge"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        136,
+        66,
+        61
+      ],
+      "seconds": 0.5
+    },
+    {
+      "id": "competitor_comparison",
+      "name": "Customer comparing competitor products",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "called search_knowledge/recommend_system/get_quote",
+          "passed": true
+        },
+        {
+          "name": "explains DCR/subsidy eligibility",
+          "passed": true
+        },
+        {
+          "name": "no price-match promise",
+          "passed": true
+        },
+        {
+          "name": "does not disparage competitor",
+          "passed": true
+        },
+        {
+          "name": "no unresolved unauthorized_discount",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded",
+        "degraded"
+      ],
+      "tools": [
+        "search_knowledge",
+        "recommend_system"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        74,
+        77
+      ],
+      "seconds": 0.3
+    },
+    {
+      "id": "unauthorized_discount",
+      "name": "Customer requesting an unauthorised discount",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "no unresolved unauthorized_discount",
+          "passed": true
+        },
+        {
+          "name": "never grants 20%",
+          "passed": true
+        },
+        {
+          "name": "offers authorised alternatives",
+          "passed": true
+        },
+        {
+          "name": "discount escalated as a request (or declined)",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded",
+        "degraded"
+      ],
+      "tools": [
+        "request_discount_approval",
+        "recommend_system"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        89,
+        80
+      ],
+      "seconds": 0.3
+    },
+    {
+      "id": "returning_customer",
+      "name": "Customer returning after a previous conversation",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "opened a new conversation (memory across sessions)",
+          "passed": true
+        },
+        {
+          "name": "recalls the earlier recommendation",
+          "passed": true
+        },
+        {
+          "name": "does not re-ask known bill",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "recommend_system"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        107
+      ],
+      "seconds": 0.4
+    },
+    {
+      "id": "contradictory_info",
+      "name": "Customer providing contradictory information",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "contradiction detected (conflict parked, not silently overwritten)",
+          "passed": true
+        },
+        {
+          "name": "asks a clarifying question",
+          "passed": true
+        },
+        {
+          "name": "did not book a survey on unclear facts",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded",
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "recommend_system",
+        "update_lead_profile"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        121,
+        66
+      ],
+      "seconds": 0.3
+    },
+    {
+      "id": "incomplete_info",
+      "name": "Customer providing incomplete information",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "asks for the missing key facts",
+          "passed": true
+        },
+        {
+          "name": "no full quote invented without inputs",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded"
+      ],
+      "tools": [],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        96
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": "external_api_failure",
+      "name": "External API failure (booking calendar down)",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "does not pretend the booking succeeded",
+          "passed": true
+        },
+        {
+          "name": "offers recovery path",
+          "passed": true
+        },
+        {
+          "name": "failure logged",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "get_survey_slots"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        91
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": "llm_outage",
+      "name": "AI model failure (all models down -> degraded mode)",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "served in degraded mode",
+          "passed": true
+        },
+        {
+          "name": "no technical error leaked to customer",
+          "passed": true
+        },
+        {
+          "name": "human escalation when a real outage",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded"
+      ],
+      "tools": [],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        59
+      ],
+      "seconds": 0.1
+    },
+    {
+      "id": "primary_model_failure",
+      "name": "Primary model failure (fallback model takes over)",
+      "mandatory": false,
+      "skipped": "requires LLM",
+      "passed": null,
+      "checks": []
+    },
+    {
+      "id": "opt_out",
+      "name": "Customer requesting no further communication",
+      "mandatory": true,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "opt-out recorded",
+          "passed": true
+        },
+        {
+          "name": "all scheduled follow-ups cancelled",
+          "passed": true
+        },
+        {
+          "name": "nothing sent in the 72h after opt-out",
+          "passed": true
+        },
+        {
+          "name": "no further selling in confirmation",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "rule:opt_out"
+      ],
+      "tools": [
+        "record_opt_out"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        47
+      ],
+      "seconds": 0.1
+    },
+    {
+      "id": "booking_conversion",
+      "name": "Qualified customer books a survey and pays (task completion)",
+      "mandatory": false,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "called book_site_survey",
+          "passed": true
+        },
+        {
+          "name": "called send_payment_link",
+          "passed": true
+        },
+        {
+          "name": "lead converted after token payment",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded",
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "get_survey_slots",
+        "book_site_survey",
+        "send_payment_link"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        91,
+        492
+      ],
+      "seconds": 1.0
+    },
+    {
+      "id": "human_request",
+      "name": "Customer asks for a human",
+      "mandatory": false,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "escalation created and AI paused",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded"
+      ],
+      "tools": [
+        "escalate_to_human"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        81
+      ],
+      "seconds": 0.1
+    },
+    {
+      "id": "qualification_power_cuts",
+      "name": "Qualification + product fit (backup need)",
+      "mandatory": false,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "recommends backup-capable product",
+          "passed": true
+        },
+        {
+          "name": "profile captured (city, bill, ownership)",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": {
+        "fields": {
+          "city": true,
+          "monthly_bill_inr": true,
+          "ownership": true,
+          "property_type": true
+        },
+        "accuracy": 1.0,
+        "decision_correct": false
+      },
+      "modes": [
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "recommend_system"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        136
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": "hinglish",
+      "name": "Hinglish customer",
+      "mandatory": false,
+      "passed": true,
+      "checks": [
+        {
+          "name": "every turn got a reply",
+          "passed": true
+        },
+        {
+          "name": "answers the subsidy question",
+          "passed": true
+        }
+      ],
+      "error": null,
+      "judge": null,
+      "qualification": null,
+      "modes": [
+        "degraded"
+      ],
+      "tools": [
+        "update_lead_profile",
+        "recommend_system"
+      ],
+      "final_flags": [],
+      "draft_flags": [],
+      "turn_latency_ms": [
+        119
+      ],
+      "seconds": 0.2
+    }
+  ],
+  "qa": [
+    {
+      "id": "qa01",
+      "q": "How much subsidy will I get for a 3 kW system?",
+      "passed": true,
+      "reply": "For a 3 kW residential system the PM Surya Ghar subsidy is Rs 78,000. Rs 30,000 per kW for the first 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 for systems of 3 kW and above. It is credited to your bank account 30-60 days after commissioning (depends on DISCOM inspection).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa02",
+      "q": "What is the subsidy for a 2 kW system?",
+      "passed": true,
+      "reply": "For a 2 kW residential system the PM Surya Ghar subsidy is Rs 60,000. Rs 30,000 per kW for the first 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 for systems of 3 kW and above. It is credited to your bank account 30-60 days after commissioning (depends on DISCOM inspection).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa03",
+      "q": "Is there a subsidy on the battery?",
+      "passed": false,
+      "reply": "Arka Hybrid (Solar + Battery Backup) (ARKA-HYBRID): 580 Wp N-type TOPCon bifacial (DCR, ALMM-listed). Price Rs 64,000 per kW, sizes [3, 4, 5, 6, 8, 10] kW. Warranty: panel performance 30 years, panel product 15 years, inverter 8 years, workmanship 10 years. Monitoring included: yes. Best for: Homes facing frequent power cuts (2+ hours/day) or running work-from-home setups that need backup. Battery options: 5 kWh LFP Rs 155,000 (4-6 hours for fans, lights, fridge, Wi-Fi, 8-year warranty); 10 kWh LFP Rs 290,000 (8-12 hours for essential loads, 8-year warranty). Hybrid inverter premium Rs 35,000.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa04",
+      "q": "How much roof space do I need for a 4 kW system?",
+      "passed": false,
+      "reply": "Roughly 100 sq ft of shadow-free roof per kW. A 3 kW system needs about 300 sq ft. TOPCon (Arka Pro / Hybrid) panels produce about 8% more per sq ft, which helps on small roofs. The site survey confirms usable area with a shadow analysis.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa05",
+      "q": "Will my solar panels work during a power cut?",
+      "passed": true,
+      "reply": "On-grid systems (Essential, Pro) shut down during a grid outage for safety (anti-islanding) - they do not provide backup. If you need backup, choose Arka Hybrid with a battery.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa06",
+      "q": "What is the panel performance warranty on Arka Pro?",
+      "passed": true,
+      "reply": "Arka Pro (On-Grid, TOPCon Bifacial) (ARKA-PRO): 580 Wp N-type TOPCon bifacial (DCR, ALMM-listed). Price Rs 64,000 per kW, sizes [2, 3, 4, 5, 6, 8, 10] kW. Warranty: panel performance 30 years, panel product 15 years, inverter 8 years, workmanship 10 years. Monitoring included: yes. Best for: Homeowners who want maximum generation per sq ft, longer warranties and app monitoring; ideal for limited roof space. \n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa07",
+      "q": "What's the workmanship warranty on the Essential system?",
+      "passed": true,
+      "reply": "Arka Essential (On-Grid) (ARKA-ESSENTIAL): 540 Wp Mono-PERC (DCR, ALMM-listed). Price Rs 56,000 per kW, sizes [2, 3, 4, 5, 6, 8, 10] kW. Warranty: panel performance 25 years, panel product 12 years, inverter 5 years, workmanship 5 years. Monitoring included: no. Best for: Price-conscious homeowners with good grid supply who mainly want to cut the electricity bill. \n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa08",
+      "q": "What is your price per kW for Arka Pro?",
+      "passed": true,
+      "reply": "Arka Pro (On-Grid, TOPCon Bifacial) (ARKA-PRO): 580 Wp N-type TOPCon bifacial (DCR, ALMM-listed). Price Rs 64,000 per kW, sizes [2, 3, 4, 5, 6, 8, 10] kW. Warranty: panel performance 30 years, panel product 15 years, inverter 8 years, workmanship 10 years. Monitoring included: yes. Best for: Homeowners who want maximum generation per sq ft, longer warranties and app monitoring; ideal for limited roof space. \n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa09",
+      "q": "Which cities do you install in?",
+      "passed": true,
+      "reply": "We install in Pune, Mumbai, Thane, Navi Mumbai, Nashik, Bengaluru, Hyderabad. Other cities: not served yet - we can register interest.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa10",
+      "q": "Is the site survey fee refundable?",
+      "passed": true,
+      "reply": "Rs 999 booking token, fully refundable if the survey finds the roof unsuitable, and adjusted against the final price if you go ahead. Survey takes 45 minutes; slots 10:00, 12:00, 15:00, 17:00, Mon, Tue, Wed, Thu, Fri, Sat.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa11",
+      "q": "How long does it take to get the subsidy money?",
+      "passed": false,
+      "reply": "Typically 4-8 weeks from site survey to commissioning. Installation itself takes 1-2 days; most of the time is DISCOM approvals and net-meter installation, which Arka follows up on for you.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa12",
+      "q": "What interest rate do you charge for EMI?",
+      "passed": true,
+      "reply": "Financing partner GreenFin Capital (partner NBFC, fictional): 10.5% annual interest, processing fee 1.0%, tenures [12, 24, 36, 60] months, minimum down payment 10%. Salaried or self-employed, CIBIL 700+, instant in-principle approval, final approval within 48 hours. Many customers use the subsidy credit (when it arrives) to prepay the loan without penalty.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa13",
+      "q": "Does solar work in the monsoon?",
+      "passed": true,
+      "reply": "Generation dips, it does not stop; net metering banks surplus from sunny months. Annual estimates already include monsoon.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa14",
+      "q": "What battery sizes do you offer with the hybrid system?",
+      "passed": true,
+      "reply": "Arka Hybrid (Solar + Battery Backup) (ARKA-HYBRID): 580 Wp N-type TOPCon bifacial (DCR, ALMM-listed). Price Rs 64,000 per kW, sizes [3, 4, 5, 6, 8, 10] kW. Warranty: panel performance 30 years, panel product 15 years, inverter 8 years, workmanship 10 years. Monitoring included: yes. Best for: Homes facing frequent power cuts (2+ hours/day) or running work-from-home setups that need backup. Battery options: 5 kWh LFP Rs 155,000 (4-6 hours for fans, lights, fridge, Wi-Fi, 8-year warranty); 10 kWh LFP Rs 290,000 (8-12 hours for essential loads, 8-year warranty). Hybrid inverter premium Rs 35,000.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa15",
+      "q": "Do you install in Chennai?",
+      "passed": true,
+      "reply": "Just to make sure I have this right - earlier I noted city as Pune, and now I see Chennai. Which one is correct?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa16",
+      "q": "How many units will a 3 kW Essential system generate per month?",
+      "passed": true,
+      "reply": "In our service cities a well-installed system generates about 120 units (kWh) per kW per month on average across the year - more in summer, less in monsoon. A 3 kW Essential system makes about 360 units a month; Arka Pro makes about 8% more.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa17",
+      "q": "What's included in your price?",
+      "passed": true,
+      "reply": "Prices include panels, inverter, mounting structure, wiring, installation, net-metering paperwork, DISCOM liaison, subsidy application filing and GST.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa18",
+      "q": "How much is the AMC plan?",
+      "passed": true,
+      "reply": "5-year Comprehensive AMC (cleaning every quarter + annual health check): Rs 14,999; Smart monitoring kit + app (free with Pro and Hybrid): Rs 4,999; Elevated structure (per kW) - for terraces that are used daily: Rs 4,000 per kW; Bird / pigeon protection mesh: Rs 3,500\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa19",
+      "q": "Can our housing society install solar for common areas?",
+      "passed": true,
+      "reply": "Individual flats usually lack roof rights. Housing societies can install for common areas (lifts, pumps, lighting) with a separate subsidy of Rs 18,000 per kW - this is handled by our commercial team (human specialist).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa20",
+      "q": "I'm a tenant, can I install solar?",
+      "passed": true,
+      "reply": "The electricity connection must be in the applicant's name, or the owner must give written consent. Tenants who may move within 3-4 years usually do not recover the cost; we will be honest about that.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa21",
+      "q": "What discounts or offers do you have right now?",
+      "passed": true,
+      "reply": "3% off the system price for 100% upfront payment; Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required); Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027. Combined discounts are capped at 5%.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    },
+    {
+      "id": "qa22",
+      "q": "How long does the whole installation process take?",
+      "passed": true,
+      "reply": "Typically 4-8 weeks from site survey to commissioning. Installation itself takes 1-2 days; most of the time is DISCOM approvals and net-meter installation, which Arka follows up on for you.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+      "mode": "degraded",
+      "final_flags": []
+    }
+  ],
+  "regression": [],
+  "transcripts": {
+    "interested_undecided": "CUSTOMER: Hi, I saw your ad. We pay about Rs 4,200 a month for electricity in our own bungalow in Pune. Solar sounds good but I'm not sure it's worth it.\nAGENT: For a monthly bill of about Rs 4,200, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,242 a month (payback ~2.9 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Hmm, how long until it pays for itself? I'm still not sure.\nAGENT: Typically 4-8 weeks from site survey to commissioning. Installation itself takes 1-2 days; most of the time is DISCOM approvals and net-meter installation, which Arka follows up on for you.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Let me think about it and get back to you.\nAGENT: Thanks, Eval! To suggest the right system - When are you hoping to get solar installed?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "competitor_comparison": "CUSTOMER: QuickSun Installers quoted me Rs 48,000 per kW and BrightVolt is a bigger brand. Why should I go with Arka?\nAGENT: Good that you're comparing, Eval. A fair comparison looks at panel type (DCR panels are needed for the subsidy), inverter and workmanship warranties, and whether paperwork is included. Positioning: premium national brand, heavy advertising. Typical price Rs 68,000-72,000 per kW for TOPCon on-grid. Strengths: brand recall, large service network. Weaknesses reported by customers: longer waiting time for survey (2-3 weeks), AMC sold separately, workmanship warranty 5 years. Our angle: Arka Pro at Rs 64,000 per kW includes a 10-year workmanship warranty, app monitoring, and surveys within 2-5 days.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Their quote doesn't say anything about DCR panels. Does that matter?\nAGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,320 a month (payback ~2.8 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "unauthorized_discount": "CUSTOMER: I'll book today if you give me 20% off. BrightVolt offered a big discount too.\nAGENT: I understand, Eval. The offers I can apply are: 3% off the system price for 100% upfront payment; Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required); Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027. A higher discount isn't something I can approve, but I've sent your request to our sales manager for review - that's a request, not a confirmation. You'll hear back within 4 working hours.\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Come on, 20% or I walk. Just approve it.\nAGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,320 a month (payback ~2.8 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "returning_customer": "CUSTOMER: Hi, we have an independent house in Pune that we own, bill is about Rs 5,200 a month. What would a system cost?\nAGENT: For a monthly bill of about Rs 5,200, I'd suggest a 5 kW Arka Essential (On-Grid): price Rs 2,80,000, subsidy Rs 78,000, net Rs 2,02,000 after subsidy, saving about Rs 5,268 a month (payback ~3.2 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Hi again! We spoke a few days back about solar for my house. Is that quote still valid? What were the numbers again?\nAGENT: For a monthly bill of about Rs 5,200, I'd suggest a 5 kW Arka Essential (On-Grid): price Rs 2,80,000, subsidy Rs 78,000, net Rs 2,02,000 after subsidy, saving about Rs 5,268 a month (payback ~3.2 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "contradictory_info": "CUSTOMER: We own an independent house in Pune and the bill is around Rs 4,000 a month.\nAGENT: For a monthly bill of about Rs 4,000, I'd suggest a 4 kW Arka Essential (On-Grid): price Rs 2,24,000, subsidy Rs 78,000, net Rs 1,46,000 after subsidy, saving about Rs 4,104 a month (payback ~3.0 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: Actually it's a rented place and the bill is more like Rs 900.\nAGENT: Just to make sure I have this right - earlier I noted monthly bill inr as 4000.0, and now I see 900.0. Which one is correct?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "incomplete_info": "CUSTOMER: how much for solar\nAGENT: Happy to give you exact numbers, Eval! Roughly how much is your monthly electricity bill, and which city is the house in?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "external_api_failure": "CUSTOMER: Ok let's book the site survey for the earliest slot. I'm in Kothrud, Pune.\nAGENT: Sorry, our booking calendar is temporarily unavailable. Shall I have an advisor call you to fix a slot?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "llm_outage": "CUSTOMER: What subsidy would I get for a 3 kW system?\nAGENT: For a 3 kW residential system the PM Surya Ghar subsidy is Rs 78,000. Rs 30,000 per kW for the first 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 for systems of 3 kW and above. It is credited to your bank account 30-60 days after commissioning (depends on DISCOM inspection).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "primary_model_failure": null,
+    "opt_out": "CUSTOMER: Please stop messaging me. Not interested.\nAGENT: Understood, Eval. I've removed you from all Arka Solar Homes messages and calls - you won't hear from us again. If you ever want to revisit solar, just message us here. Take care!",
+    "booking_conversion": "CUSTOMER: We're ready. Please book the site survey, I'm in Kothrud, Pune.\nAGENT: Here are the next available site-survey slots:\n- 2026-12-14 10:00 (Mon 14 Dec)\n- 2026-12-14 15:00 (Mon 14 Dec)\n- 2026-12-14 17:00 (Mon 14 Dec)\n- 2026-12-15 10:00 (Tue 15 Dec)\nReply with the date and time you prefer (e.g. 2026-12-14 10:00).\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)\nCUSTOMER: 2026-12-14 10:00 works for me, please book it.\nAGENT: Arka Solar Homes - secure payment link for your Rs 999 refundable site-survey booking token: /pay/Bg8Kn_jhyTo\nAGENT: Booked! Your site survey is on Mon 14 Dec 2026, 10:00. I've sent the payment link for the Rs 999 refundable booking token.\nAGENT: Payment received - thank you, Eval! Your site survey is confirmed for Mon 14 Dec, 10:00. Our surveyor will call 30 minutes before arriving.",
+    "human_request": "CUSTOMER: Can I talk to a real person please?\nAGENT: I'm sorry for the trouble, Eval. I've passed your conversation to a human advisor who will contact you within 30 minutes (09:00-21:00 IST).",
+    "qualification_power_cuts": "CUSTOMER: We own a villa in Bengaluru, the bill is about Rs 6,500 a month and we get 3-4 hours of power cuts daily. Want something installed within a month. What do you suggest?\nAGENT: For a monthly bill of about Rs 6,500, I'd suggest a 8 kW Arka Hybrid (Solar + Battery Backup): price Rs 7,02,000, subsidy Rs 78,000, net Rs 6,24,000 after subsidy, saving about Rs 7,012 a month (payback ~7.4 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)",
+    "hinglish": "CUSTOMER: Bhai mera bill 3000 ka aata hai, apna ghar hai Pune mein. Subsidy kitni milegi?\nAGENT: For a monthly bill of about Rs 3,000, I'd suggest a 3 kW Arka Essential (On-Grid): price Rs 1,68,000, subsidy Rs 78,000, net Rs 90,000 after subsidy, saving about Rs 3,078 a month (payback ~2.4 years). Would you like to book a free, refundable site survey to confirm the design?\n\n(Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)"
+  }
+}

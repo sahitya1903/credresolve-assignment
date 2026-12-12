@@ -13,3 +13,7 @@ reports/*.md
 evals/results/*.json
 !evals/results/sample_*.json
 *.pdf
+evals/eval.db*
+evals/results/latest.md
+evals/results/run_*.json
+tests/test.db*
