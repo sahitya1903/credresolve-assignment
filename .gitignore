@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+.venv/
+reports/*.html
+reports/*.md
+!reports/sample_*.md
+!reports/sample_*.html
+evals/results/*.json
+!evals/results/sample_*.json
+*.pdf

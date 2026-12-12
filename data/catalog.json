@@ -1,0 +1,135 @@
+{
+  "version": "2026.12-v1",
+  "currency": "INR",
+  "company": {
+    "name": "Arka Solar Homes",
+    "tagline": "Rooftop solar for Indian homes - designed, installed, subsidised, maintained.",
+    "disclaimer": "Arka Solar Homes is a fictional company created for this assignment. Prices are synthetic but modelled on the 2025-26 Indian residential rooftop market; the PM Surya Ghar subsidy rules are the published central-government rules.",
+    "support_hours": "09:00-21:00 IST, Mon-Sat",
+    "installations_completed": 4200,
+    "google_rating": 4.6,
+    "service_cities": ["Pune", "Mumbai", "Thane", "Navi Mumbai", "Nashik", "Bengaluru", "Hyderabad"]
+  },
+  "assumptions": {
+    "generation_kwh_per_kw_per_month": 120,
+    "default_tariff_inr_per_kwh": 8.5,
+    "net_metering_export_rate_inr_per_kwh": 3.0,
+    "tariff_by_city": {"Pune": 9.0, "Mumbai": 10.5, "Thane": 9.5, "Navi Mumbai": 9.5, "Nashik": 8.5, "Bengaluru": 7.5, "Hyderabad": 8.0},
+    "shadow_free_sqft_per_kw": 100,
+    "tariff_escalation_pct_per_year": 3,
+    "system_life_years": 25,
+    "prices_include": "panels, inverter, mounting structure, wiring, installation, net-metering paperwork, DISCOM liaison, subsidy application filing and GST"
+  },
+  "products": [
+    {
+      "sku": "ARKA-ESSENTIAL",
+      "name": "Arka Essential (On-Grid)",
+      "type": "on_grid",
+      "panel": "540 Wp Mono-PERC (DCR, ALMM-listed)",
+      "price_per_kw": 56000,
+      "sizes_kw": [2, 3, 4, 5, 6, 8, 10],
+      "generation_boost_pct": 0,
+      "subsidy_eligible": true,
+      "warranty": {"panel_performance_years": 25, "panel_product_years": 12, "inverter_years": 5, "workmanship_years": 5},
+      "includes_monitoring": false,
+      "best_for": "Price-conscious homeowners with good grid supply who mainly want to cut the electricity bill."
+    },
+    {
+      "sku": "ARKA-PRO",
+      "name": "Arka Pro (On-Grid, TOPCon Bifacial)",
+      "type": "on_grid",
+      "panel": "580 Wp N-type TOPCon bifacial (DCR, ALMM-listed)",
+      "price_per_kw": 64000,
+      "sizes_kw": [2, 3, 4, 5, 6, 8, 10],
+      "generation_boost_pct": 8,
+      "subsidy_eligible": true,
+      "warranty": {"panel_performance_years": 30, "panel_product_years": 15, "inverter_years": 8, "workmanship_years": 10},
+      "includes_monitoring": true,
+      "best_for": "Homeowners who want maximum generation per sq ft, longer warranties and app monitoring; ideal for limited roof space."
+    },
+    {
+      "sku": "ARKA-HYBRID",
+      "name": "Arka Hybrid (Solar + Battery Backup)",
+      "type": "hybrid",
+      "panel": "580 Wp N-type TOPCon bifacial (DCR, ALMM-listed)",
+      "price_per_kw": 64000,
+      "hybrid_inverter_premium": 35000,
+      "sizes_kw": [3, 4, 5, 6, 8, 10],
+      "battery_options": [
+        {"kwh": 5, "chemistry": "LFP", "price": 155000, "backup_hours_typical": "4-6 hours for fans, lights, fridge, Wi-Fi", "warranty_years": 8},
+        {"kwh": 10, "chemistry": "LFP", "price": 290000, "backup_hours_typical": "8-12 hours for essential loads", "warranty_years": 8}
+      ],
+      "generation_boost_pct": 8,
+      "subsidy_eligible": true,
+      "subsidy_note": "Subsidy applies to the solar capacity only - batteries and the hybrid inverter premium are not subsidised.",
+      "warranty": {"panel_performance_years": 30, "panel_product_years": 15, "inverter_years": 8, "workmanship_years": 10},
+      "includes_monitoring": true,
+      "best_for": "Homes facing frequent power cuts (2+ hours/day) or running work-from-home setups that need backup."
+    }
+  ],
+  "addons": [
+    {"sku": "AMC-5Y", "name": "5-year Comprehensive AMC (cleaning every quarter + annual health check)", "price": 14999},
+    {"sku": "MONITOR", "name": "Smart monitoring kit + app (free with Pro and Hybrid)", "price": 4999},
+    {"sku": "ELEVATED", "name": "Elevated structure (per kW) - for terraces that are used daily", "price": 4000, "per_kw": true},
+    {"sku": "BIRDNET", "name": "Bird / pigeon protection mesh", "price": 3500}
+  ],
+  "subsidy": {
+    "scheme": "PM Surya Ghar: Muft Bijli Yojana (central government)",
+    "rules": "Rs 30,000 per kW for the first 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 for systems of 3 kW and above.",
+    "first_2kw_per_kw": 30000,
+    "third_kw": 18000,
+    "cap": 78000,
+    "eligibility": [
+      "Residential electricity connection in the applicant's name (owner of the house or with owner's consent)",
+      "Grid-connected (on-grid or hybrid) system using DCR panels from an ALMM-listed manufacturer",
+      "Installed by a registered vendor (Arka is registered on the national portal)",
+      "One subsidy per electricity connection; not available if a rooftop subsidy was already claimed"
+    ],
+    "process": "Arka files the application on pmsuryaghar.gov.in, DISCOM approves feasibility, we install, DISCOM installs the net meter and inspects, then the subsidy is credited directly to the customer's bank account.",
+    "typical_credit_days": "30-60 days after commissioning (depends on DISCOM inspection)",
+    "housing_society_note": "Housing societies (RWA/GHS) for common facilities get Rs 18,000 per kW up to 500 kW - handled by our commercial team, escalate to a human."
+  },
+  "financing": {
+    "partner": "GreenFin Capital (partner NBFC, fictional)",
+    "annual_interest_pct": 10.5,
+    "processing_fee_pct": 1.0,
+    "tenures_months": [12, 24, 36, 60],
+    "min_down_payment_pct": 10,
+    "eligibility": "Salaried or self-employed, CIBIL 700+, instant in-principle approval, final approval within 48 hours.",
+    "note": "Many customers use the subsidy credit (when it arrives) to prepay the loan without penalty."
+  },
+  "discount_policy": {
+    "agent_authorized": [
+      {"code": "UPFRONT3", "description": "3% off the system price for 100% upfront payment", "type": "percent", "value": 3},
+      {"code": "REFERRAL5K", "description": "Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required)", "type": "flat", "value": 5000},
+      {"code": "FESTIVE-AMC", "description": "Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027", "type": "freebie", "value": 3999}
+    ],
+    "max_total_agent_discount_pct": 5,
+    "manager_approval_required_above_pct": 5,
+    "never_allowed": [
+      "Matching a competitor's price without a written competitor quote reviewed by a manager",
+      "Waiving GST or offering 'without bill' pricing",
+      "Promising a subsidy amount beyond the scheme rules or a guaranteed subsidy date",
+      "Promising free installation upgrades not in the catalog"
+    ]
+  },
+  "site_survey": {
+    "fee": 999,
+    "refundable": true,
+    "fee_note": "Rs 999 booking token, fully refundable if the survey finds the roof unsuitable, and adjusted against the final price if you go ahead.",
+    "duration_minutes": 45,
+    "slots_local": ["10:00", "12:00", "15:00", "17:00"],
+    "days_ahead_min": 1,
+    "days_ahead_max": 14,
+    "working_days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+  },
+  "process_timeline": [
+    {"step": "Free consultation and savings estimate", "time": "Today"},
+    {"step": "Site survey (shadow analysis, roof strength, sanctioned load check)", "time": "Within 2-5 days"},
+    {"step": "Final design and quote, financing approval", "time": "2 days after survey"},
+    {"step": "Subsidy + net-metering application filed by Arka", "time": "Same week"},
+    {"step": "Installation", "time": "1-2 days, typically 2-3 weeks after DISCOM feasibility approval"},
+    {"step": "Net meter + DISCOM inspection, commissioning", "time": "2-4 weeks after installation (DISCOM dependent)"},
+    {"step": "Subsidy credited to customer", "time": "30-60 days after commissioning"}
+  ]
+}
