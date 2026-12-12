@@ -37,6 +37,9 @@ class Settings:
     judge_model: str = _env("JUDGE_MODEL", "claude-sonnet-5-5")
     agent_effort: str = _env("AGENT_EFFORT", "low")
     llm_timeout_seconds: float = float(_env("LLM_TIMEOUT_SECONDS", "45"))
+    # Spend cap for public demos: once live LLM spend for the local day reaches this, the app answers in degraded
+    # mode until midnight. 0 = no cap (local runs, evals and benchmarks).
+    daily_llm_budget_usd: float = float(_env("DAILY_LLM_BUDGET_USD", "0"))
 
     # Storage / paths
     db_path: Path = ROOT / _env("DB_PATH", "arka.db")

@@ -129,3 +129,19 @@ def test_all_models_down_goes_degraded_and_escalates(lead, monkeypatch):
     assert db.query_one("SELECT 1 FROM escalations WHERE lead_id=? AND category='ai_unable'", [lead])
     # analysis also fell back to heuristics rather than failing
     assert db.get_lead(lead)["summary"].startswith("(heuristic)")
+
+
+def test_daily_budget_cap_switches_to_degraded_without_paging(lead, monkeypatch):
+    monkeypatch.setattr(settings, "daily_llm_budget_usd", 0.50)
+    # live spend today already at the cap; seeded sample calls must not count towards it
+    db.insert("llm_calls", {"purpose": "agent_turn", "model": "claude-opus-5-5", "cost_usd": 0.50, "success": 1,
+                            "prompt_version": settings.prompt_version, "created_at": clock.now_iso()})
+    db.insert("llm_calls", {"purpose": "agent_turn", "model": "claude-opus-5-5", "cost_usd": 99.0, "success": 1,
+                            "prompt_version": "seed-synthetic", "created_at": clock.now_iso()})
+    assert llm.budget_status() == {"daily_cap_usd": 0.5, "spent_today_usd": 0.5, "exhausted": True}
+    fake = FakeClient([], ANALYSIS)
+    monkeypatch.setattr(llm, "_client", fake)
+    r = agent.handle_message(lead, "What subsidy for 3 kW?", "whatsapp", sync_analysis=True)
+    assert r["trace"]["mode"] == "degraded" and "78,000" in r["reply"]
+    assert fake.beta.messages.calls == [] and fake.messages.calls == []     # no API call was made
+    assert not db.query_one("SELECT 1 FROM escalations WHERE category='ai_unable'")   # a planned limit, not an outage

@@ -13,8 +13,8 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import (agent, analysis, catalog, clock, db, failures, feedback, followup, leads, reporting, scheduler,
-               scoring)
+from . import (agent, analysis, catalog, clock, db, failures, feedback, followup, leads, llm, reporting,
+               scheduler, scoring)
 from .config import settings
 
 STATIC = Path(__file__).parent / "static"
@@ -77,6 +77,7 @@ def report_file(name: str) -> Any:
 def health() -> dict:
     return {"ok": True, "llm_enabled": settings.llm_enabled,
             "mode": "llm" if settings.llm_enabled else "degraded (no ANTHROPIC_API_KEY)",
+            "llm_budget": llm.budget_status(),
             "models": {"agent": settings.agent_model, "fallback": settings.agent_fallback_model,
                        "fast": settings.fast_model, "judge": settings.judge_model, "effort": settings.agent_effort},
             "catalog_version": catalog.catalog()["version"], "failures": failures.all_(),

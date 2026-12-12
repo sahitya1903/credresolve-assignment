@@ -129,7 +129,7 @@ def handle_message(lead_id: str, text: str, channel: str = "web", sync_analysis:
         trace.update(mode="degraded", tools=used, degraded_reason=str(e))
         db.update("conversations", "id", conv_id, {"degraded": 1})
         db.log_event(lead_id, "degraded_mode_reply", {"reason": str(e)[:300]})
-        if settings.llm_enabled and not db.query_one(
+        if settings.llm_enabled and not isinstance(e, llm.BudgetExceeded) and not db.query_one(
                 "SELECT 1 FROM escalations WHERE conversation_id=? AND category='ai_unable'", [conv_id]):
             # Real outage (not offline demo): make sure a human picks this lead up.
             db.insert("escalations", {"lead_id": lead_id, "conversation_id": conv_id, "category": "ai_unable",

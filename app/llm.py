@@ -29,8 +29,23 @@ class LLMUnavailable(Exception):
     """Every model in the chain failed (or no API key is configured)."""
 
 
+class BudgetExceeded(LLMUnavailable):
+    """The daily LLM spend cap (DAILY_LLM_BUDGET_USD) is used up; callers fall back exactly as for an outage."""
+
+
 class SimulatedOutage(Exception):
     pass
+
+
+def budget_status() -> dict:
+    """Live LLM spend since local midnight (seeded sample calls excluded) against the daily cap."""
+    cap = settings.daily_llm_budget_usd
+    start = clock.local_now().replace(hour=0, minute=0, second=0, microsecond=0)
+    since = start.astimezone(clock.now().tzinfo).isoformat(timespec="seconds")
+    spent = db.scalar("SELECT COALESCE(SUM(cost_usd), 0) FROM llm_calls WHERE created_at >= ? AND "
+                      "COALESCE(prompt_version, '') != 'seed-synthetic'", [since]) or 0.0
+    return {"daily_cap_usd": cap or None, "spent_today_usd": round(spent, 4),
+            "exhausted": bool(cap) and spent >= cap}
 
 
 @dataclass
@@ -84,6 +99,8 @@ def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
          conversation_id: int | None = None) -> LLMResult:
     if not settings.llm_enabled:
         raise LLMUnavailable("No ANTHROPIC_API_KEY configured - running in degraded mode.")
+    if settings.daily_llm_budget_usd and budget_status()["exhausted"]:
+        raise BudgetExceeded(f"Daily LLM budget of ${settings.daily_llm_budget_usd} reached - degraded mode until midnight.")
     mode = failures.get("llm")
     extra_latency = int(failures.get("llm_latency_ms") or 0)
     errors: list[str] = []
