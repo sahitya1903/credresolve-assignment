@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka Solar Homes - AI Sales Agent</title><link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.svg"></head>
+<body>
+<header class="top"><div class="brand">Arka <span>Solar</span> Homes - AI Sales Agent</div>
+<nav><a href="/" class="active">Home</a><a href="/chat">Customer chat</a><a href="/dashboard">Sales dashboard</a></nav>
+<span class="pill" id="mode">checking...</span></header>
+<main style="max-width:1000px;margin:24px auto;padding:0 16px" class="grid">
+  <div class="card">
+    <h2 style="margin-top:0">An AI sales agent for a residential rooftop-solar business</h2>
+    <p>Aria qualifies homeowners over chat and recommends a system using real pricing, subsidy and EMI tools.
+      She handles objections and competitor comparisons, books a site survey and collects the Rs 999 refundable
+      booking token (the conversion). She then follows up on her own while respecting consent, and escalates to
+      humans when needed. Every interaction feeds an automatically generated management report.</p>
+    <p class="muted">Arka Solar Homes is a fictional company. All customers are synthetic, and no real person is ever
+      contacted: WhatsApp, SMS and email go to a simulated outbox.</p>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <a class="card" href="/chat" style="text-decoration:none;color:inherit"><h3>1. Talk to the agent</h3>
+      <p class="muted">Be the customer: create a lead or pick an existing one, then chat by text or voice. The right-hand
+        panel shows the agent's live trace: tools, model, latency, cost and guardrail flags.</p></a>
+    <a class="card" href="/dashboard" style="text-decoration:none;color:inherit"><h3>2. Run the business</h3>
+      <p class="muted">Funnel, insights, lead summaries, follow-up queue, human inbox, AI quality review, daily reports,
+        plus a control panel for failure drills, time travel and live price changes.</p></a>
+  </div>
+  <div class="card"><h3>Health</h3><pre class="code" id="health"></pre></div>
+</main>
+<script>
+fetch('/api/health').then(r=>r.json()).then(h=>{
+  document.getElementById('health').textContent=JSON.stringify(h,null,2);
+  const m=document.getElementById('mode');
+  m.textContent=h.llm_enabled?('LLM mode: '+h.models.agent):'Degraded mode (no API key)';
+  m.className='pill '+(h.llm_enabled?'ok':'warn');
+});
+</script>
+</body></html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka Solar Homes - Payment</title><link rel="stylesheet" href="/static/app.css"></head>
+<body style="display:flex;justify-content:center;padding:40px 12px">
+<div class="card" style="max-width:420px;width:100%">
+  <h2 style="margin-top:0">Arka Solar Homes</h2>
+  <p>Site-survey booking token for <b>{{NAME}}</b></p>
+  <p style="font-size:28px;font-weight:700;margin:6px 0">Rs {{AMOUNT}}</p>
+  <p class="muted">Fully refundable if the roof is unsuitable; adjusted against your final price.</p>
+  <p class="muted">SIMULATED PAYMENT GATEWAY: no real money moves.</p>
+  <button class="primary" id="pay" style="width:100%;padding:10px">Pay Rs {{AMOUNT}} (simulated UPI)</button>
+  <p id="out" class="muted"></p>
+</div>
+<script>
+const status='{{STATUS}}', btn=document.getElementById('pay'), out=document.getElementById('out');
+if(status==='paid'){btn.disabled=true;out.textContent='Already paid. Your survey is confirmed.';}
+btn.onclick=async()=>{btn.disabled=true;out.textContent='Processing...';
+  const r=await fetch('/api/payments/{{TOKEN}}/pay',{method:'POST'});
+  const j=await r.json();
+  if(r.ok){out.textContent='Payment successful! Your site survey is confirmed. You can close this page.';}
+  else{out.textContent='Payment failed: '+(j.detail||'error')+'. Please retry.';btn.disabled=false;}};
+</script></body></html>

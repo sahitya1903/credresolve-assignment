@@ -348,8 +348,11 @@ def evals_latest() -> dict:
     if row:
         row["summary"] = json.loads(row["summary_json"])
         return row
-    sample = settings.data_dir.parent / "evals" / "results" / "latest.json"
-    return {"summary": json.loads(sample.read_text(encoding="utf-8"))} if sample.exists() else {}
+    results = settings.data_dir.parent / "evals" / "results"
+    for name in ("latest.json", "sample_degraded_baseline.json"):
+        if (results / name).exists():
+            return {"summary": json.loads((results / name).read_text(encoding="utf-8")), "file": name}
+    return {}
 
 
 # ---------------- admin / demo controls ----------------

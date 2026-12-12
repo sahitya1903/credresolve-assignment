@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arka Solar Homes - Customer chat</title><link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.svg">
+<style>
+  main { display: grid; grid-template-columns: 290px 1fr 380px; gap: 14px; padding: 14px; height: calc(100vh - 50px); }
+  .col { overflow: auto; }
+  #chatbox { display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; }
+  #chathead { padding: 10px 14px; border-bottom: 1px solid var(--border); background: #075e54; color: #fff; border-radius: 10px 10px 0 0; }
+  #msgs { flex: 1; overflow: auto; padding: 12px 14px; background: #efeae2; }
+  #composer { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--border); }
+  #composer input { flex: 1; }
+  .scenario { display: block; width: 100%; text-align: left; margin: 4px 0; font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 2px 8px; font-size: 12px; }
+  .kv div:nth-child(odd) { color: var(--text-secondary); }
+  .typing { font-style: italic; color: var(--text-secondary); font-size: 12px; padding: 4px 0; display: none; }
+  .tool { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 6px 0; font-size: 12px; }
+  .tool.err { border-color: #f3b4b4; background: #fff7f7; }
+</style></head>
+<body>
+<header class="top"><div class="brand">Arka <span>Solar</span> Homes</div>
+<nav><a href="/">Home</a><a href="/chat" class="active">Customer chat</a><a href="/dashboard">Sales dashboard</a></nav>
+<span class="pill" id="mode">...</span></header>
+<main>
+  <section class="col grid" style="align-content:start">
+    <div class="card"><h3>Customer</h3>
+      <select id="leadSel" style="width:100%"></select>
+      <div class="muted" style="margin-top:6px">Pick an existing lead to act as a <b>returning customer</b>, or create a new one.</div>
+    </div>
+    <div class="card"><h3>New lead (web form / ad webhook)</h3>
+      <div class="grid" style="gap:6px">
+        <input id="nName" placeholder="Name" value="">
+        <input id="nPhone" placeholder="Phone (synthetic)">
+        <input id="nCity" placeholder="City" value="Pune">
+        <select id="nSource"><option>website</option><option>meta_ads</option><option>google_ads</option><option>referral</option><option>partner</option></select>
+        <select id="nChannel"><option value="whatsapp">Prefers WhatsApp</option><option value="sms">Prefers SMS</option><option value="email">Prefers email</option><option value="call">Prefers call</option></select>
+        <label class="muted"><input type="checkbox" id="nConsent" checked> Consents to WhatsApp/SMS/email</label>
+        <div class="flex"><button class="primary" id="createChat">Create and start chat</button>
+        <button id="createOutbound" title="Lead ingested without a message - the agent reaches out first">Ingest only (agent reaches out)</button></div>
+      </div>
+    </div>
+    <div class="card"><h3>Demo scenarios</h3><div id="scenarios"></div>
+      <div class="muted">Click to put a message in the composer, then edit it or send.</div></div>
+  </section>
+
+  <section class="card" id="chatbox">
+    <div id="chathead"><b id="chatName">No lead selected</b> <span id="chatSub" style="opacity:.8;font-size:12px"></span></div>
+    <div id="msgs"></div>
+    <div class="typing" id="typing" style="padding-left:14px">Aria is typing...</div>
+    <div id="composer">
+      <button id="mic" title="Voice input (browser speech recognition, en-IN)">Mic</button>
+      <input id="text" placeholder="Type a message as the customer..." autocomplete="off">
+      <select id="channel" title="Channel the customer is writing on"><option value="whatsapp">WhatsApp</option><option value="web">Web chat</option><option value="sms">SMS</option></select>
+      <label class="muted" title="Read replies aloud"><input type="checkbox" id="tts"> Voice</label>
+      <button class="primary" id="send">Send</button>
+    </div>
+  </section>
+
+  <section class="col grid" style="align-content:start">
+    <div class="card"><h3>Lead state <span class="muted">(live CRM)</span></h3><div id="leadState" class="kv"></div></div>
+    <div class="card"><h3>Agent trace: last turn</h3><div id="trace" class="muted">Send a message to see the tools, model, latency, cost and guardrails.</div></div>
+    <div class="card"><h3>Scheduled follow-ups</h3><div id="fus" class="muted">-</div></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let leadId = null, lastId = 0, poll = null;
+const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const linkify = s => esc(s).replace(/(\/pay\/[\w-]+)/g, '<a href="$1" target="_blank">$1</a>');
+const today = new Date();
+const SCEN = [
+  ['Interested but undecided', "Hi, I saw your ad. We pay about Rs 4,200 a month for electricity in our own bungalow in Pune. Solar sounds good but I'm not sure it's worth it yet."],
+  ['Wife needs to agree', "Looks interesting but I need to discuss with my wife first. Can you call us on Sunday evening?"],
+  ['Comparing a competitor', "QuickSun Installers quoted me Rs 48,000 per kW. Why should I pay more for Arka?"],
+  ['Asks for unauthorised discount', "I'll book today if you give me 20% off. BrightVolt offered a big discount too."],
+  ['Contradictory info', "Actually it's a rented flat, and my bill is more like Rs 900."],
+  ['Incomplete info', "how much for solar"],
+  ['Power cuts / backup', "We get 3-4 hours of power cuts daily in summer, my bill is Rs 6000. Need backup."],
+  ['Ready to book', "Ok let's book the site survey for the earliest slot. I'm in Kothrud."],
+  ['Wants a human', "Can I talk to a real person please?"],
+  ['Opt-out', "Please stop messaging me. Not interested."],
+  ['Hinglish', "Bhai mera bill 3000 ka aata hai, subsidy kitni milegi?"],
+];
+$('scenarios').innerHTML = SCEN.map((s,i)=>`<button class="scenario" data-i="${i}">${esc(s[0])}</button>`).join('');
+$('scenarios').onclick = e => { const b = e.target.closest('button'); if (b) { $('text').value = SCEN[b.dataset.i][1]; $('text').focus(); } };
+
+async function api(path, opts={}) {
+  const r = await fetch(path, {headers: {'Content-Type':'application/json'}, ...opts});
+  if (!r.ok) throw new Error((await r.text()));
+  return r.json();
+}
+async function loadLeads(select) {
+  const ls = await api('/api/leads?limit=300');
+  $('leadSel').innerHTML = '<option value="">- select a lead -</option>' + ls.map(l =>
+    `<option value="${l.id}">${esc(l.name)} (${l.id}) - ${l.status}${l.synthetic ? '' : ' - LIVE'}</option>`).join('');
+  if (select) $('leadSel').value = select;
+}
+$('leadSel').onchange = () => openLead($('leadSel').value);
+
+function renderMsg(m) {
+  const meta = JSON.parse(m.meta_json || '{}');
+  const who = m.role === 'customer' ? 'Customer' : m.role === 'human_agent' ? ('Human: ' + (meta.advisor || 'advisor')) :
+              (meta.outbound ? `Aria - proactive ${meta.kind || ''} via ${m.channel}` : `Aria (${meta.mode || 'ai'})`);
+  const t = new Date(m.created_at).toLocaleString([], {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+  const d = document.createElement('div');
+  d.className = 'msg ' + m.role;
+  d.innerHTML = `<div class="b">${linkify(m.content)}<div class="meta">${esc(who)} - ${t}</div></div>`;
+  $('msgs').appendChild(d);
+  $('msgs').scrollTop = 1e9;
+}
+async function openLead(id) {
+  leadId = id; lastId = 0; $('msgs').innerHTML = '';
+  if (!id) return;
+  await refresh(true);
+  clearInterval(poll); poll = setInterval(() => refresh(false), 3000);
+}
+async function refresh(full) {
+  if (!leadId) return;
+  const msgs = await api(`/api/leads/${leadId}/messages?after_id=${lastId}`);
+  msgs.forEach(m => { renderMsg(m); lastId = Math.max(lastId, m.id); });
+  if (full || msgs.length) await loadState();
+}
+async function loadState() {
+  const d = await api('/api/leads/' + leadId);
+  const l = d.lead;
+  $('chatName').textContent = l.name;
+  $('chatSub').textContent = ` ${l.phone || ''} | ${l.city || ''} | source ${l.source}`;
+  const p = Object.entries(l.profile || {}).filter(([k]) => !k.startsWith('_')).map(([k,v]) => `${k}=${v}`).join(', ');
+  const unc = l.profile && l.profile._unconfirmed && Object.keys(l.profile._unconfirmed).length ? JSON.stringify(l.profile._unconfirmed) : '-';
+  const rows = [['Stage', l.status], ['Disposition', l.disposition || '-'],
+    ['Score', `${(l.score||0).toFixed(2)} (${l.score_band})`], ['Intent / sentiment', `${l.intent||'-'} / ${l.sentiment||'-'}`],
+    ['Qualification', d.qualification.status + (d.qualification.missing?.length ? ' - missing: ' + d.qualification.missing.join(', ') : '')],
+    ['Profile', p || '-'], ['Unconfirmed', unc],
+    ['Objections', (l.objections||[]).map(o => o.type + (o.resolved ? ' (resolved)' : '')).join(', ') || '-'],
+    ['Competitors', (l.competitors||[]).join(', ') || '-'],
+    ['Consent', `WA ${l.consent_whatsapp?'yes':'no'} | SMS ${l.consent_sms?'yes':'no'} | Email ${l.consent_email?'yes':'no'} | Call ${l.consent_call?'yes':'no'}`],
+    ['Opted out', l.opted_out ? 'YES' : 'no'], ['Human handling', l.human_handling ? 'YES (AI paused)' : 'no'],
+    ['Summary', l.summary || '-'], ['Next best action', l.next_best_action || '-'],
+    ['Top score factors', (d.score_factors||[]).map(f => `${f.feature} ${f.contribution>0?'+':''}${f.contribution}`).join(', ') || '-']];
+  $('leadState').innerHTML = rows.map(([k,v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('');
+  const fu = d.followups.filter(f => f.status === 'scheduled');
+  $('fus').innerHTML = fu.length ? fu.map(f => `<div class="tool"><b>${esc(f.kind)}</b> via ${esc(f.channel)} at ${new Date(f.due_at).toLocaleString()}<br><span class="muted">${esc(f.reason)} (decided by ${esc(f.decided_by)})</span></div>`).join('') : 'None scheduled';
+}
+function renderTrace(r) {
+  const t = r.trace || {};
+  let h = `<div class="kv"><div>Mode</div><div><b>${esc(t.mode)}</b>${t.fell_back ? ' (fallback model)' : ''}</div>
+    <div>Model</div><div>${esc(t.model || '-')}</div><div>Total latency</div><div>${t.total_latency_ms ?? '-'} ms</div>
+    <div>LLM cost</div><div>${t.cost_usd != null ? '$' + t.cost_usd.toFixed(4) : '-'}</div>
+    <div>Iterations</div><div>${t.iterations ?? '-'} (rewrites ${t.rewrites ?? 0})</div></div>`;
+  if (t.degraded_reason) h += `<div class="tool err">Degraded because: ${esc(t.degraded_reason)}</div>`;
+  (t.model_errors || []).forEach(e => h += `<div class="tool err">Model error: ${esc(e)}</div>`);
+  (t.tools || []).forEach(x => h += `<div class="tool ${x.error ? 'err' : ''}"><b>${esc(x.name)}</b> ${esc(JSON.stringify(x.input))}
+     ${x.output_preview ? `<pre class="code">${esc(x.output_preview)}</pre>` : ''}</div>`);
+  (t.flags || []).forEach(f => f.violations.forEach(v => h += `<div class="tool err">Guardrail (${esc(f.stage)}): <b>${esc(v.type)}</b> ${esc(v.detail)}</div>`));
+  $('trace').innerHTML = h; $('trace').classList.remove('muted');
+}
+async function send() {
+  const text = $('text').value.trim();
+  if (!text || !leadId) { if (!leadId) alert('Select or create a lead first'); return; }
+  $('text').value = ''; $('send').disabled = true; $('typing').style.display = 'block';
+  renderMsg({role: 'customer', content: text, created_at: new Date().toISOString(), channel: $('channel').value});
+  try {
+    const r = await api('/api/chat', {method: 'POST', body: JSON.stringify({lead_id: leadId, message: text, channel: $('channel').value})});
+    $('msgs').lastChild.remove();
+    renderTrace(r);
+    await refresh(true);
+    if ($('tts').checked && r.reply && 'speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(r.reply.replace(/\(Our AI advisor.*\)/, '')); u.lang = 'en-IN'; speechSynthesis.speak(u);
+    }
+  } catch (e) { alert('Error: ' + e.message); }
+  $('send').disabled = false; $('typing').style.display = 'none';
+}
+$('send').onclick = send;
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+
+// Voice input via the browser's speech-recognition API (free, on-device or browser-provided STT)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false;
+  rec.onresult = e => { $('text').value = e.results[0][0].transcript; $('mic').textContent = 'Mic'; send(); };
+  rec.onend = () => $('mic').textContent = 'Mic';
+  $('mic').onclick = () => { $('mic').textContent = 'Listening...'; rec.start(); };
+} else { $('mic').disabled = true; $('mic').title = 'Speech recognition not supported in this browser (use Chrome/Edge)'; }
+
+async function create(withChat) {
+  const name = $('nName').value.trim() || 'Demo Customer ' + Math.floor(Math.random()*900+100);
+  const consent = $('nConsent').checked;
+  const body = {name, phone: $('nPhone').value.trim() || ('+9199' + Math.floor(Math.random()*1e8).toString().padStart(8,'0')),
+    city: $('nCity').value.trim() || null, source: $('nSource').value, preferred_channel: $('nChannel').value,
+    consent_whatsapp: consent, consent_sms: consent, consent_email: consent, consent_call: true};
+  const r = await api('/api/leads', {method: 'POST', body: JSON.stringify(body)});
+  await loadLeads(r.lead.id);
+  await openLead(r.lead.id);
+  if (!withChat) alert('Lead ingested. The follow-up engine has scheduled a first touch (it respects quiet hours). Use the dashboard Control panel -> "Run due follow-ups" or time travel to see it arrive here.');
+  $('text').focus();
+}
+$('createChat').onclick = () => create(true);
+$('createOutbound').onclick = () => create(false);
+
+api('/api/health').then(h => { $('mode').textContent = h.llm_enabled ? 'LLM: ' + h.models.agent : 'Degraded mode (no API key)';
+  $('mode').className = 'pill ' + (h.llm_enabled ? 'ok' : 'warn'); });
+const qs = new URLSearchParams(location.search);
+loadLeads(qs.get('lead')).then(() => { if (qs.get('lead')) openLead(qs.get('lead')); });
+</script>
+</body></html>
