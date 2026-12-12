@@ -1,0 +1,73 @@
+{
+  "features": [
+    "bill_level",
+    "bill_known",
+    "owner",
+    "timeline",
+    "engagement",
+    "sentiment",
+    "unresolved_objections",
+    "has_quote",
+    "power_cuts",
+    "source_quality",
+    "competitor_mentioned",
+    "replied_to_followup"
+  ],
+  "weights": [
+    0.4998,
+    0.6193,
+    0.5594,
+    1.1977,
+    0.7093,
+    0.3519,
+    -0.4171,
+    0.9449,
+    0.2873,
+    0.2736,
+    -0.0591,
+    0.5311
+  ],
+  "bias": -4.8048,
+  "metrics": {
+    "train_n": 3000,
+    "test_n": 1000,
+    "base_rate": 0.165,
+    "holdout_auc": 0.836,
+    "holdout_brier": 0.1002,
+    "top_decile_conversion": 0.59,
+    "lift_top_decile": 4.01,
+    "calibration": [
+      {
+        "bin": "0.0-0.2",
+        "n": 675,
+        "predicted": 0.102,
+        "actual": 0.05
+      },
+      {
+        "bin": "0.2-0.4",
+        "n": 273,
+        "predicted": 0.284,
+        "actual": 0.293
+      },
+      {
+        "bin": "0.4-0.6",
+        "n": 51,
+        "predicted": 0.453,
+        "actual": 0.627
+      },
+      {
+        "bin": "0.6-0.8",
+        "n": 1,
+        "predicted": 0.624,
+        "actual": 1.0
+      },
+      {
+        "bin": "0.8-1.0",
+        "n": 0,
+        "predicted": null,
+        "actual": null
+      }
+    ],
+    "data": "simulated historical leads (see scripts/train_scoring.py docstring)"
+  }
+}
