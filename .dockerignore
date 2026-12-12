@@ -1,0 +1,9 @@
+.git
+__pycache__
+*.db
+*.db-wal
+*.db-shm
+.env
+reports/daily_report_*
+evals/results/run_*
+*.pdf

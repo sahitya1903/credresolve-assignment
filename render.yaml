@@ -1,0 +1,26 @@
+# Render.com blueprint - one click deploy: New + -> Blueprint -> point at this repo.
+services:
+  - type: web
+    name: arka-ai-sales-agent
+    runtime: docker
+    plan: starter            # needs a persistent disk; the free plan has none (data would reset on deploy)
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DB_PATH
+        value: /data/arka.db    # absolute path on the persistent disk
+      - key: ANTHROPIC_API_KEY
+        sync: false             # set in the Render dashboard
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: AGENT_MODEL
+        value: claude-opus-5-5
+      - key: AGENT_FALLBACK_MODEL
+        value: claude-sonnet-5-5
+      - key: FAST_MODEL
+        value: claude-haiku-5-5
+      - key: DAILY_REPORT_HOUR
+        value: "19"
