@@ -16,6 +16,16 @@
   .typing { font-style: italic; color: var(--text-secondary); font-size: 12px; padding: 4px 0; display: none; }
   .tool { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 6px 0; font-size: 12px; }
   .tool.err { border-color: #f3b4b4; background: #fff7f7; }
+  /* phones / narrow windows: one column - lead picker, then the chat, then the live panels */
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; height: auto; padding: 10px; }
+    .col { overflow: visible; }
+    #chatbox { height: 75vh; min-height: 420px; }
+    .scenario { display: inline-block; width: auto; margin: 3px 2px; }
+    #composer { flex-wrap: wrap; }
+    #composer input { flex: 1 1 100%; order: -1; }
+    #composer #send { margin-left: auto; }
+  }
 </style></head>
 <body>
 <header class="top"><div class="brand">Arka <span>Solar</span> Homes</div>
@@ -96,6 +106,8 @@ async function loadLeads(select) {
   if (select) $('leadSel').value = select;
 }
 $('leadSel').onchange = () => openLead($('leadSel').value);
+// on a phone the chat sits below the lead picker: bring it into view once a lead is open
+const showChat = () => { if (window.innerWidth <= 900) $('chatbox').scrollIntoView({behavior: 'smooth', block: 'start'}); };
 
 function renderMsg(m) {
   const meta = JSON.parse(m.meta_json || '{}');
@@ -113,6 +125,7 @@ async function openLead(id) {
   if (!id) return;
   await refresh(true);
   clearInterval(poll); poll = setInterval(() => refresh(false), 3000);
+  showChat();
 }
 async function refresh(full) {
   if (!leadId) return;
@@ -197,8 +210,9 @@ async function create(withChat) {
 $('createChat').onclick = () => create(true);
 $('createOutbound').onclick = () => create(false);
 
-api('/api/health').then(h => { $('mode').textContent = h.llm_enabled ? 'LLM: ' + h.models.agent : 'Degraded mode (no API key)';
-  $('mode').className = 'pill ' + (h.llm_enabled ? 'ok' : 'warn'); });
+api('/api/health').then(h => { const live = h.llm_enabled && !(h.llm_budget && h.llm_budget.exhausted);
+  $('mode').textContent = !h.llm_enabled ? 'Degraded mode (no API key)' : live ? 'LLM: ' + h.models.agent : 'Daily AI budget reached: degraded mode';
+  $('mode').className = 'pill ' + (live ? 'ok' : 'warn'); });
 const qs = new URLSearchParams(location.search);
 loadLeads(qs.get('lead')).then(() => { if (qs.get('lead')) openLead(qs.get('lead')); });
 </script>

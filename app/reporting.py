@@ -187,6 +187,8 @@ def compute_metrics(window_hours: float | None = None) -> dict[str, Any]:
                      [since])
     m["ai"] = {
         "llm_calls": len(calls), "llm_success_rate_pct": _pct(len(ok), len(calls)),
+        # calls written by scripts.seed_demo to illustrate the dashboard - not measured traffic
+        "seeded_llm_calls": sum(1 for c in calls if c["prompt_version"] == "seed-synthetic"),
         "llm_failed_attempts": len(calls) - len(ok),
         "by_purpose": dict(Counter(c["purpose"] for c in calls)),
         "by_model": dict(Counter(c["model"] for c in ok)),
@@ -429,7 +431,11 @@ def render_markdown(m: dict, ins: list[dict], summary: str, title: str) -> str:
     md += ["## Lead-level summaries and dispositions (leads active in window)",
            _table(m["leads_touched_in_window"][:25], [("name", "Lead"), ("status", "Stage"), ("disposition", "Disposition"),
                                                       ("score", "Score"), ("summary", "Summary")]), ""]
-    md += ["## AI performance, latency and cost", _table([
+    md += ["## AI performance, latency and cost"]
+    if ai["seeded_llm_calls"]:
+        md += [f"_{ai['seeded_llm_calls']} of the {ai['llm_calls']} LLM calls below are seeded sample history "
+               "(synthetic, for illustration), not measured traffic._", ""]
+    md += [_table([
         {"k": "Agent replies (LLM / fallback model / degraded / rule)",
          "v": f"{ai['agent_replies']} ({ai['agent_replies'] - ai['degraded_replies'] - ai['rule_replies']} / "
               f"{ai['fallback_model_replies']} / {ai['degraded_replies']} / {ai['rule_replies']})"},

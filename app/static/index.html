@@ -1,37 +1,82 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arka Solar Homes - AI Sales Agent</title><link rel="stylesheet" href="/static/app.css">
-<link rel="icon" href="/static/favicon.svg"></head>
+<link rel="icon" href="/static/favicon.svg">
+<style>
+  .hero h1 { margin: 0 0 8px; font-size: 22px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .cta a { text-decoration: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; }
+  .cta a.primary { background: var(--series-1); color: #fff; }
+  .cta a.secondary { border: 1px solid var(--border); color: var(--text-primary); background: #fff; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  ol.steps { margin: 0; padding-left: 20px; line-height: 1.6; }
+  .status { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+  .status div:nth-child(odd) { color: var(--text-secondary); }
+  ul.links { margin: 0; padding-left: 18px; line-height: 1.7; }
+</style></head>
 <body>
 <header class="top"><div class="brand">Arka <span>Solar</span> Homes - AI Sales Agent</div>
 <nav><a href="/" class="active">Home</a><a href="/chat">Customer chat</a><a href="/dashboard">Sales dashboard</a></nav>
 <span class="pill" id="mode">checking...</span></header>
 <main style="max-width:1000px;margin:24px auto;padding:0 16px" class="grid">
-  <div class="card">
-    <h2 style="margin-top:0">An AI sales agent for a residential rooftop-solar business</h2>
+  <div class="card hero">
+    <h1>An AI sales agent for a residential rooftop-solar business</h1>
     <p>Aria qualifies homeowners over chat and recommends a system using real pricing, subsidy and EMI tools.
       She handles objections and competitor comparisons, books a site survey and collects the Rs 999 refundable
       booking token (the conversion). She then follows up on her own while respecting consent, and escalates to
       humans when needed. Every interaction feeds an automatically generated management report.</p>
     <p class="muted">Arka Solar Homes is a fictional company. All customers are synthetic, and no real person is ever
       contacted: WhatsApp, SMS and email go to a simulated outbox.</p>
+    <div class="cta"><a class="primary" href="/chat">Talk to the agent</a><a class="secondary" href="/dashboard">Open the sales dashboard</a></div>
   </div>
-  <div class="grid" style="grid-template-columns:1fr 1fr">
-    <a class="card" href="/chat" style="text-decoration:none;color:inherit"><h3>1. Talk to the agent</h3>
-      <p class="muted">Be the customer: create a lead or pick an existing one, then chat by text or voice. The right-hand
-        panel shows the agent's live trace: tools, model, latency, cost and guardrail flags.</p></a>
-    <a class="card" href="/dashboard" style="text-decoration:none;color:inherit"><h3>2. Run the business</h3>
-      <p class="muted">Funnel, insights, lead summaries, follow-up queue, human inbox, AI quality review, daily reports,
-        plus a control panel for failure drills, time travel and live price changes.</p></a>
+
+  <div class="cols">
+    <div class="card"><h3>Try it in two minutes</h3>
+      <ol class="steps">
+        <li>Open <a href="/chat">Customer chat</a> and create a new lead (any name).</li>
+        <li>Click a <b>Demo scenario</b> to fill in a message (or type your own) and send it. Edit freely: the agent isn't scripted.</li>
+        <li>Watch the right-hand panels: CRM state, the agent's tool calls and the follow-ups it schedules.</li>
+        <li>In the <a href="/dashboard">dashboard</a>, the <b>Control panel</b> tab can take the booking API or the AI models down,
+          or move the clock forward to trigger follow-ups (needs the admin token).</li>
+      </ol>
+    </div>
+    <div class="card"><h3>System status</h3>
+      <div class="status" id="status"><div>Status</div><div>checking...</div></div>
+      <p class="muted" id="modeNote" style="margin-bottom:0"></p>
+      <p class="muted" style="margin:6px 0 0"><a href="/api/health" target="_blank">Raw health JSON</a></p>
+    </div>
   </div>
-  <div class="card"><h3>Health</h3><pre class="code" id="health"></pre></div>
+
+  <div class="card"><h3>Documentation</h3>
+    <ul class="links">
+      <li><a href="https://github.com/sahitya1903/credresolve-assignment" target="_blank">Source code and README</a></li>
+      <li><a href="https://github.com/sahitya1903/credresolve-assignment/tree/main/docs" target="_blank">Docs</a>: business understanding, architecture, model selection, evaluation, unit economics, limitations, demo script</li>
+      <li><a href="/reports/sample_daily_report.md" target="_blank">Sample daily management report</a></li>
+    </ul>
+  </div>
 </main>
 <script>
-fetch('/api/health').then(r=>r.json()).then(h=>{
-  document.getElementById('health').textContent=JSON.stringify(h,null,2);
-  const m=document.getElementById('mode');
-  m.textContent=h.llm_enabled?('LLM mode: '+h.models.agent):'Degraded mode (no API key)';
-  m.className='pill '+(h.llm_enabled?'ok':'warn');
+fetch('/api/health').then(r => r.json()).then(h => {
+  const m = document.getElementById('mode');
+  const b = h.llm_budget || {}, live = h.llm_enabled && !b.exhausted;
+  m.textContent = !h.llm_enabled ? 'Degraded mode (no API key)' : live ? 'LLM mode: ' + h.models.agent : 'Daily AI budget reached: degraded mode';
+  m.className = 'pill ' + (live ? 'ok' : 'warn');
+  const rows = [
+    ['Status', h.ok ? 'Running' : 'Problem'],
+    ['Agent', h.llm_enabled ? `${h.models.agent} (fallback ${h.models.fallback}, effort ${h.models.effort})` : 'Degraded mode: rule-based responder'],
+    ['Analysis model', h.models.fast],
+    ['AI spend today', b.daily_cap_usd ? `$${b.spent_today_usd} of $${b.daily_cap_usd} daily cap` : `$${b.spent_today_usd ?? 0} (no cap)`],
+    ['Catalog version', h.catalog_version],
+    ['Business clock', h.clock.now_local + ' IST' + (h.clock.offset_hours ? ` (+${h.clock.offset_hours}h time travel)` : '')],
+    ['Scheduler', h.scheduler && h.scheduler.running ? `running (every ${h.scheduler.interval_seconds}s; daily report at ${h.scheduler.daily_report_hour_local}:00)` : 'stopped'],
+    ['Injected failures', Object.entries(h.failures).filter(([k, v]) => v && v !== 'off' && v !== '0').map(([k, v]) => `${k}=${v}`).join(', ') || 'none'],
+  ];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  document.getElementById('status').innerHTML = rows.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('');
+  document.getElementById('modeNote').textContent = h.llm_enabled ? '' :
+    'No API key is set on this deployment, so replies come from degraded mode: the same tools, pricing, guardrails and CRM ' +
+    'with a rule-based responder (what customers get if every model is down). Set ANTHROPIC_API_KEY to run the Claude agent.';
 });
 </script>
 </body></html>

@@ -61,3 +61,19 @@ pre.code { background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 8px
 .msg .meta { font-size: 10.5px; color: var(--text-secondary); margin-top: 3px; }
 .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .space { justify-content: space-between; }
+
+/* ---------- small screens ---------- */
+/* grid/flex children may shrink below their content width (stops long numbers widening the page) */
+.grid > *, .kpis > *, main > * { min-width: 0; }
+.kpi .v { overflow-wrap: anywhere; }
+.tbl-wrap, .card { overflow-x: auto; }
+@media (max-width: 760px) {
+  header.top { flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px; }
+  header.top .brand { font-size: 15px; }
+  header.top nav a { margin-right: 10px; }
+  header.top .pill { margin-left: 0; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi .v { font-size: 20px; }
+  .bar-row { grid-template-columns: 96px 1fr 56px; }
+  .msg .b { max-width: 88%; }
+}
