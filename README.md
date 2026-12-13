@@ -6,7 +6,7 @@ Arka is a fictional Indian residential rooftop-solar installer. This repo holds 
 
 **Live demo: https://credresolve-assignment.onrender.com**
 
-The live demo runs in degraded mode: it has no API key, so a rule-based responder answers using the same tools, pricing, guardrails and CRM. See [Status](#status).
+The live demo runs the AI agent on **Groq's free tier** (open-weight `gpt-oss-120b`, with two fallbacks), because Claude's API has no free tier. The production design is Claude; it is fully implemented and switched on by one environment variable. When the free tier's per-minute limit is hit, a rule-based degraded mode answers with the same tools, pricing, guardrails and CRM. See [Status](#status).
 
 | | |
 |---|---|
@@ -29,9 +29,10 @@ The live demo runs in degraded mode: it has no API key, so a rule-based responde
 
 | | |
 |---|---|
-| Deployed and working | Live demo on Render (degraded mode), Docker image, every page and API |
+| Deployed and working | Live demo on Render with the AI agent on Groq's free tier, Docker image, every page and API |
 | Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 38 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
-| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis), tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on. A free alternative runs the same loop on Groq's open-weight models: tested against a mocked Groq server and spot-checked with a real key; see [Free AI option](#free-ai-option-groq) |
+| Run live, spot-checked | The agent loop on Groq's open-weight models (`gpt-oss-120b` → `qwen3.8-27b` → `gpt-oss-20b`): live test conversations used the tools for every figure and routed discounts to approval. The full eval suite has not been run on it. See [Free AI option](#free-ai-option-groq) |
+| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis), tested against a mocked API client; set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` to switch it on |
 | Synthetic | All customers, and the AI cost/latency history on the dashboard (labelled "seeded sample") |
 
 Details: [docs/06-limitations.md](docs/06-limitations.md).
@@ -40,13 +41,13 @@ Details: [docs/06-limitations.md](docs/06-limitations.md).
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env              # then fill in ANTHROPIC_API_KEY (optional, see below)
+cp .env.example .env              # optional: choose LLM_PROVIDER and add its key (see below)
 python -m scripts.train_scoring   # trains the lead-scoring model -> data/scoring_model.json (already committed)
 python -m scripts.seed_demo       # 90 synthetic leads with 14 days of history for the dashboard
 uvicorn app.main:app --port 8000  # open http://localhost:8000
 ```
 
-**Credentials.** The LLM path needs Anthropic credentials. To get them:
+**Credentials for Claude.** The Claude path needs Anthropic credentials. To get them:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY in .env
@@ -95,8 +96,10 @@ The app runs as one Docker container on a free Render web service. Render's free
    - **Instance type:** Free
 3. **Environment variables:**
    - `ADMIN_TOKEN`: a password of your choice. The control panel needs it; share it with reviewers.
-   - `ANTHROPIC_API_KEY`: optional. Leave it out to run in degraded (rule-based) mode.
-   - `DAILY_LLM_BUDGET_USD`: set this (for example `2`) whenever a key is present. Once that day's live AI spend reaches the cap, the app answers in degraded mode until midnight IST, so a public link can't run up a bill. The home page shows today's spend.
+   - AI provider, optional. Leave both out to run in degraded (rule-based) mode.
+     - Free: `LLM_PROVIDER=groq` and `GROQ_API_KEY` (what the live demo uses).
+     - Claude: `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
+   - `DAILY_LLM_BUDGET_USD`: set this (for example `2`) whenever a Claude key is present. Once that day's live AI spend reaches the cap, the app answers in degraded mode until midnight IST, so a public link can't run up a bill. The home page shows today's spend.
 4. **Advanced → Health Check Path:** `/api/health`. Then click **Deploy Web Service**.
 5. Wait for the first deploy to finish. The URL looks like `https://<service-name>.onrender.com`. On a fresh container `scripts.bootstrap` creates the schema and seeds 90 synthetic leads.
 6. Keep it awake: create a free account at uptimerobot.com and add an **HTTP(s)** monitor on `https://<service-name>.onrender.com/api/health` with a **5-minute** interval.
@@ -105,22 +108,22 @@ Free instances have no persistent disk. A redeploy or restart reseeds the demo d
 
 `render.yaml` holds the same settings as a Blueprint (**New → Blueprint**), for accounts that have a card on file.
 
-**If you add an API key to a public URL, set a monthly spend limit in the Anthropic Console.** Anyone with the link can chat, and each conversation costs real money.
+**If you add a Claude key to a public URL, set a monthly spend limit in the Anthropic Console.** Anyone with the link can chat, and each conversation costs real money. A Groq free key can't be billed; once its daily allowance (1,000 requests) is used up, the demo answers in degraded mode until it resets.
 
 The same image runs on any Docker host:
 
 ```bash
-docker build -t arka . && docker run -p 8000:8000 -e ANTHROPIC_API_KEY=... arka
+docker build -t arka . && docker run -p 8000:8000 -e LLM_PROVIDER=groq -e GROQ_API_KEY=... arka
 ```
 
 ## Layout
 
 ```
-app/        FastAPI app: agent loop, LLM gateway, tools, guardrails, pricing, KB retrieval, CRM,
+app/        FastAPI app: agent loop, LLM gateway (Claude, plus a Groq adapter), tools, guardrails, pricing, KB retrieval, CRM,
             follow-up engine, scoring, analysis, reporting, scheduler, static UI
 data/       catalog.json (prices, subsidy, offers, policy: single source of truth), kb/*.md, scoring model
 evals/      scenarios, golden QA, LLM judge, regression cases, benchmark runner, results
-scripts/    seeder, scoring trainer, traffic simulator, container bootstrap
-tests/      unit tests + agent-loop tests against a fake Anthropic client
+scripts/    seeder, scoring trainer, traffic simulator, container bootstrap, LLM key check
+tests/      unit tests + agent-loop tests against a fake Anthropic client and a fake Groq server
 reports/    generated management reports (sample committed)
 ```

@@ -9,7 +9,7 @@
 | Groq free-tier path (`LLM_PROVIDER=groq`) | Verified against a **fake Groq server** (full agent turns, tool use, JSON mode, fallback, rate-limit wait, tool-call retry). **Run with a real free key**: `scripts.check_llm` passes for all three models, and a spot-check conversation used the tools correctly. The free tier's 8,000 tokens a minute per model allows about two customer messages a minute; faster bursts wait or get a degraded reply. Full eval suite on Groq: not run (it would need roughly an hour of rate-limited calls) |
 | LLM agent against the real API | **Not run.** There were no credentials on the build machine. The first thing to do with a key: `python -m evals.run_evals` and `python -m evals.benchmark_models` |
 | Docker image | Built and run locally: it starts in ~10 s as a non-root user and seeds itself; every page loads, and chat, reports, failure switches and file writes work |
-| Render deploy | **Live** at https://credresolve-assignment.onrender.com (free plan, kept awake by an uptime monitor), in degraded mode because no API key is set |
+| Render deploy | **Live** at https://credresolve-assignment.onrender.com (free plan, kept awake by an uptime monitor). The AI agent runs on Groq's free tier; two live test messages were answered in AI mode with tool use |
 | Data persistence on Render free | **None.** No persistent disk: a redeploy or restart reseeds the demo data. Production would use a managed database |
 | Dashboard figures in the seeded demo | **Synthetic.** The seeder backdates 90 fictional leads and writes plausible LLM-call logs, tagged `prompt_version = seed-synthetic`. They show what the dashboard and report look like; they are not measurements |
 | Lead-scoring model | Trained on **simulated** outcomes (holdout AUC 0.84). It needs retraining on real outcomes before its scores mean anything |
@@ -26,10 +26,11 @@
 8. **The LLM judge is one model.** Its scores should be calibrated against a human-graded sample (about 50 conversations) before anyone trusts them.
 9. **Consent capture is assumed.** Leads are treated as having consented through the ad form. A production system needs auditable consent records per channel and purpose (DPDP Act 2023).
 10. **No authentication on the customer side.** Anyone with the URL can chat as any lead in the demo. Production needs signed per-lead links or a channel identity.
+11. **The live demo runs on free-tier open models, not Claude.** Groq's free tier allows about two customer messages a minute and 1,000 requests a day, shared by everyone using the link. Beyond that, replies wait up to ~25 s or come from degraded mode. The open models also follow the prompt less closely than Claude: they needed medium reasoning effort, a reminders block and a reply formatter to call tools reliably and write chat-style text.
 
 ## Next steps, in priority order
 
-1. Run the LLM evals and benchmark; choose Opus or Sonnet using the decision rule; publish the numbers in `docs/03`.
+1. With a Claude key, run the LLM evals and benchmark; choose Opus or Sonnet using the decision rule; publish the numbers in `docs/03`. Run the same suite on Groq (slowly, within its rate limits) to put the free-tier quality gap in numbers.
 2. Put basic auth on `/dashboard`, and move to a host with a persistent database before real traffic.
 3. Run 100 LLM-simulated conversations (`scripts/simulate_traffic.py`), review the flags, and seed the regression set.
 4. Hybrid retrieval, plus claim-level grounding for warranties and timelines.
