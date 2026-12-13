@@ -4,10 +4,14 @@ Arka is a fictional Indian residential rooftop-solar installer. This repo holds 
 
 > Arka Solar Homes, its competitors (BrightVolt, QuickSun) and every customer are fictional. All customer data is synthetic. No message goes to a real person: every outbound message is written to a simulated outbox.
 
+**Live demo: https://credresolve-assignment.onrender.com**
+
+The live demo runs in degraded mode: it has no API key, so a rule-based responder answers using the same tools, pricing, guardrails and CRM. See [Status](#status).
+
 | | |
 |---|---|
-| Customer chat (text + voice) | `/chat` |
-| Sales and AI dashboard, human inbox, control panel | `/dashboard` |
+| Customer chat (text + voice) | [https://credresolve-assignment.onrender.com/chat](https://credresolve-assignment.onrender.com/chat) |
+| Sales and AI dashboard, human inbox, control panel | [https://credresolve-assignment.onrender.com/dashboard](https://credresolve-assignment.onrender.com/dashboard) |
 | Sample management report | [reports/sample_daily_report.md](reports/sample_daily_report.md) |
 | Eval results (degraded baseline) | [evals/results/sample_degraded_baseline.md](evals/results/sample_degraded_baseline.md) |
 
@@ -20,6 +24,17 @@ Arka is a fictional Indian residential rooftop-solar installer. This repo holds 
 5. [Unit economics](docs/05-unit-economics.md)
 6. [Limitations and next steps](docs/06-limitations.md)
 7. [Demo script](docs/07-demo-script.md): how to show all seven mandatory cases live.
+
+## Status
+
+| | |
+|---|---|
+| Deployed and working | Live demo on Render (degraded mode), Docker image, every page and API |
+| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 27 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
+| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis). It is tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on |
+| Synthetic | All customers, and the AI cost/latency history on the dashboard (labelled "seeded sample") |
+
+Details: [docs/06-limitations.md](docs/06-limitations.md).
 
 ## Quickstart
 
@@ -44,7 +59,7 @@ If Claude Code warns that its own `/login` is expiring, run `/login` there befor
 Tests and evals:
 
 ```bash
-python -m pytest -q                    # 26 unit + mocked-LLM tests
+python -m pytest -q                    # 27 unit + mocked-LLM tests
 python -m evals.run_evals              # scenario + QA + regression evals (LLM mode if a key is set)
 python -m evals.benchmark_models       # model x effort grid (needs a key; about USD 1-3 per config)
 python -m scripts.simulate_traffic     # LLM-simulated customers talking to the agent (needs a key)
@@ -65,6 +80,7 @@ The app runs as one Docker container on a free Render web service. Render's free
 3. **Environment variables:**
    - `ADMIN_TOKEN`: a password of your choice. The control panel needs it; share it with reviewers.
    - `ANTHROPIC_API_KEY`: optional. Leave it out to run in degraded (rule-based) mode.
+   - `DAILY_LLM_BUDGET_USD`: set this (for example `2`) whenever a key is present. Once that day's live AI spend reaches the cap, the app answers in degraded mode until midnight IST, so a public link can't run up a bill. The home page shows today's spend.
 4. **Advanced → Health Check Path:** `/api/health`. Then click **Deploy Web Service**.
 5. Wait for the first deploy to finish. The URL looks like `https://<service-name>.onrender.com`. On a fresh container `scripts.bootstrap` creates the schema and seeds 90 synthetic leads.
 6. Keep it awake: create a free account at uptimerobot.com and add an **HTTP(s)** monitor on `https://<service-name>.onrender.com/api/health` with a **5-minute** interval.
