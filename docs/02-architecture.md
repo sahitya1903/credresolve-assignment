@@ -8,13 +8,14 @@
               └───────────────┬───────────────────────────────────────┘
                               ▼
   POST /api/chat ──► agent.handle_message
-                       │ 1. pre-checks (regex, no LLM): opt-out / human request / abuse
+                       │ 1. pre-checks (regex, no LLM): opt-out / human request / abuse;
+                       │    plainly stated facts saved, so contradictions are always caught
                        │ 2. LLM tool loop (Claude Opus 5.5, effort low)
                        │      system = [static prompt + catalog digest (cached)] + [lead memory]
                        │      tools  = 14 business tools  ──► pricing engine, KB, CRM, booking, payment
                        │ 3. guardrail check on the reply ─► one automatic rewrite ─► block + escalate
                        │ 4. fallback chain: Opus → Sonnet → degraded rule-based responder
-                       │    (LLM_PROVIDER=groq: gpt-oss-120b → qwen3.8-27b → gpt-oss-20b → degraded)
+                       │    (LLM_PROVIDER=groq: gpt-oss-120b → gpt-oss-20b → qwen3.8-27b → degraded)
                        ▼
                     reply saved (with trace) ──► background analysis (Haiku)
                                                    intent · sentiment · objections · disposition · lost reason
@@ -35,7 +36,7 @@ One FastAPI process holds the API, the static UI and the scheduler thread. State
 | `kb.py` | BM25 retrieval over `data/kb/*.md` plus sections **generated from the catalog**, so prices in answers can never drift from prices in quotes. |
 | `llm.py` | Gateway. Fallback chain, failure injection, refusal handling (server-side fallbacks enabled), daily spend cap, and per-call logging of tokens, cost, latency and cache hits. |
 | `groq_adapter.py` | Used when `LLM_PROVIDER=groq` (free tier). Translates the Claude-style request (system blocks, `tool_use` / `tool_result`, tool schemas, structured output) to Groq's OpenAI-compatible API and the reply back, so nothing else changes. Handles Groq's per-minute rate limits and re-samples malformed tool calls. |
-| `agent.py` | The conversation turn: pre-checks, tool loop, guardrail rewrite, chat-ready formatting, degraded fallback, trace. |
+| `agent.py` | The conversation turn: pre-checks, a fact safety net, tool loop, guardrail rewrite, chat-ready formatting, degraded fallback, trace. The safety net saves facts a customer states plainly (ownership, city, a bill) before the model runs, so a contradiction is parked and the model is told to ask, even if it forgets to call `update_lead_profile`. |
 | `tools.py` | 14 tools. Each is validated, persisted to `tool_calls` and never raises. An external failure returns a *recovery hint* the model uses ("calendar is down; offer a callback"). |
 | `guardrails.py` | Regex detectors (opt-out, human request, abuse, PII) and reply checks: every money amount must be **grounded** in tool output or the catalog (±2.5%); no discount above 5% unless approved; no price-matching; no subsidy guarantee. |
 | `degraded.py` | Rule-based responder using the same tools. Handles all mandatory cases when no LLM is available. |

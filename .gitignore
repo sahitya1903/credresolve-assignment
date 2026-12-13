@@ -20,4 +20,7 @@ tests/test.db*
 
 # Submission email draft (holds the admin token once filled in)
 SUBMISSION_NOTE.md
+# Assignment documentation for the submission form (holds the admin token)
+SAHITYA_KUSHWAHA_623195_ASSIGNMENT.md
+SAHITYA_KUSHWAHA_623195_ASSIGNMENT.pdf
 .vscode/

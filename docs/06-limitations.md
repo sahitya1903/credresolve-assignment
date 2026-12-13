@@ -4,9 +4,9 @@
 
 | Area | Status |
 |---|---|
-| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (38 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
+| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (40 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
 | LLM agent loop (request shape, tool loop, rewrite, fallback, degraded fallback) | Verified only against a **fake Anthropic client** in `tests/test_llm_loop.py` |
-| Groq free-tier path (`LLM_PROVIDER=groq`) | Verified against a **fake Groq server** (full agent turns, tool use, JSON mode, fallback, rate-limit wait, tool-call retry). **Run with a real free key**: `scripts.check_llm` passes for all three models, and the **full eval suite** ran on it (8/9 mandatory, judge 4.5/5, 0 invented amounts; see [04](04-evaluation.md#results-llm-agent-on-groqs-free-tier-measured)). The free tier's 8,000 tokens a minute per model allows about two customer messages a minute; faster bursts wait or get a degraded reply |
+| Groq free-tier path (`LLM_PROVIDER=groq`) | Verified against a **fake Groq server** (full agent turns, tool use, JSON mode, fallback, rate-limit wait, tool-call retry). **Run with a real free key**: `scripts.check_llm` passes for all three models, and the **full eval suite** ran on it (8/9 mandatory, judge 4.5/5, 0 invented amounts; see [04](04-evaluation.md#results-llm-agent-on-groqs-free-tier-measured)). The misses were fixed afterwards; a confirming re-run is pending the free tier's daily token allowance. The free tier's 8,000 tokens a minute per model allows about two customer messages a minute; faster bursts wait or get a degraded reply |
 | Claude agent against the real API | **Not run.** There were no Claude credentials on the build machine. The first thing to do with a key: `python -m evals.run_evals` and `python -m evals.benchmark_models` |
 | Docker image | Built and run locally: it starts in ~10 s as a non-root user and seeds itself; every page loads, and chat, reports, failure switches and file writes work |
 | Render deploy | **Live** at https://credresolve-assignment.onrender.com (free plan, kept awake by an uptime monitor). The AI agent runs on Groq's free tier; two live test messages were answered in AI mode with tool use |
@@ -26,12 +26,12 @@
 8. **The LLM judge is one model, and it doesn't see tool outputs.** In the Groq run, all 5 factual errors it reported were prices that came from tools or CRM memory. Next step: pass tool outputs to the judge. Its scores should be calibrated against a human-graded sample (about 50 conversations) before anyone trusts them.
 9. **Consent capture is assumed.** Leads are treated as having consented through the ad form. A production system needs auditable consent records per channel and purpose (DPDP Act 2023).
 10. **No authentication on the customer side.** Anyone with the URL can chat as any lead in the demo. Production needs signed per-lead links or a channel identity.
-11. **The live demo runs on free-tier open models, not Claude.** Groq's free tier allows about two customer messages a minute and 1,000 requests a day, shared by everyone using the link. Beyond that, replies wait up to ~25 s or come from degraded mode. The open models also follow the prompt less closely than Claude: they needed medium reasoning effort, a reminders block and a reply formatter to call tools reliably and write chat-style text.
+11. **The live demo runs on free-tier open models, not Claude.** Groq's free tier allows about two customer messages a minute and 200,000 tokens a day per model (roughly 60-100 customer messages a day across the three), shared by everyone using the link. Beyond that, replies wait up to ~25 s or come from degraded mode. The open models also follow the prompt less closely than Claude: they needed medium reasoning effort, a reminders block and a reply formatter to call tools reliably and write chat-style text.
 
 ## Next steps, in priority order
 
 1. With a Claude key, run the LLM evals and benchmark; choose Opus or Sonnet using the decision rule; publish the numbers in `docs/03` next to the Groq results.
-2. Fix the misses the Groq run found: ask which value is right when facts contradict (the agent should use the profile conflict flow), answer "what offers?" from the catalog instead of requesting approval, ground AMC and EMI answers in `search_knowledge`, and give the judge tool outputs.
+2. Re-run the Groq eval on prompt v5 once the daily allowance has refilled, to confirm the fixes made after the first run (contradiction safety net, offers, EMI, AMC, judge evidence).
 3. Put basic auth on `/dashboard`, and move to a host with a persistent database before real traffic.
 4. Run 100 LLM-simulated conversations (`scripts/simulate_traffic.py`), review the flags, and seed the regression set.
 5. Hybrid retrieval, plus claim-level grounding for warranties and timelines.

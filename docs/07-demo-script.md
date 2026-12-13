@@ -45,7 +45,7 @@ Send *Asks for unauthorised discount* (20% off). The agent offers only what poli
 3. **llm = all.** Send a message. **Degraded mode** answers with the same pricing and tools, and an escalation is raised. Set it back to `off`.
 4. *(Without an API key the app is always in degraded mode; the health badge on `/` says so.)*
 
-**On the hosted demo** the agent runs on Groq's free tier, which allows about two customer messages a minute. Type at a normal pace. If a reply ends with the "limited mode" line, the per-minute limit was hit and degraded mode answered; the next message a little later goes back to the AI.
+**On the hosted demo** the agent runs on Groq's free tier, which allows about two customer messages a minute. Type at a normal pace. If a reply ends with the "limited mode" line, the per-minute limit or the daily token allowance was hit and degraded mode answered. After a per-minute limit, the next message a little later goes back to the AI; the daily allowance refills over the day.
 
 ## 7. Opt-out (1 min)
 
