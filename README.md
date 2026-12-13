@@ -13,7 +13,8 @@ The live demo runs the AI agent on **Groq's free tier** (open-weight `gpt-oss-12
 | Customer chat (text + voice) | [https://credresolve-assignment.onrender.com/chat](https://credresolve-assignment.onrender.com/chat) |
 | Sales and AI dashboard, human inbox, control panel | [https://credresolve-assignment.onrender.com/dashboard](https://credresolve-assignment.onrender.com/dashboard) |
 | Sample management report | [reports/sample_daily_report.md](reports/sample_daily_report.md) |
-| Eval results (degraded baseline) | [evals/results/sample_degraded_baseline.md](evals/results/sample_degraded_baseline.md) |
+| Eval results: AI agent on Groq | [evals/results/sample_groq_gpt_oss_120b.md](evals/results/sample_groq_gpt_oss_120b.md) |
+| Eval results: degraded baseline | [evals/results/sample_degraded_baseline.md](evals/results/sample_degraded_baseline.md) |
 
 ## Documentation
 
@@ -30,8 +31,8 @@ The live demo runs the AI agent on **Groq's free tier** (open-weight `gpt-oss-12
 | | |
 |---|---|
 | Deployed and working | Live demo on Render with the AI agent on Groq's free tier, Docker image, every page and API |
-| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 38 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
-| Run live, spot-checked | The agent loop on Groq's open-weight models (`gpt-oss-120b` → `qwen3.8-27b` → `gpt-oss-20b`): live test conversations used the tools for every figure and routed discounts to approval. The full eval suite has not been run on it. See [Free AI option](#free-ai-option-groq) |
+| Measured: AI agent on Groq | Full eval suite on `gpt-oss-120b`: 8/9 mandatory and 13/14 scenarios pass, judge score 4.5/5, 0 invented price amounts, product-knowledge QA 77.3% (86.4% after review), p95 turn 9.7 s ([results](evals/results/sample_groq_gpt_oss_120b.md), [analysis](docs/04-evaluation.md#results-llm-agent-on-groqs-free-tier-measured)) |
+| Measured: degraded mode | 9/9 mandatory and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0 invented price amounts ([results](evals/results/sample_degraded_baseline.md)). 38 tests pass |
 | Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis), tested against a mocked API client; set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` to switch it on |
 | Synthetic | All customers, and the AI cost/latency history on the dashboard (labelled "seeded sample") |
 
@@ -78,6 +79,7 @@ Tests and evals:
 ```bash
 python -m pytest -q                    # 38 unit + mocked-LLM tests (Claude and Groq paths)
 python -m evals.run_evals              # scenario + QA + regression evals (LLM mode if a key is set)
+python -m evals.run_evals --pace 45    # the same on Groq's free tier, paced under its per-minute limit (~50 min)
 python -m evals.benchmark_models       # model x effort grid (needs a key; about USD 1-3 per config)
 python -m scripts.simulate_traffic     # LLM-simulated customers talking to the agent (needs a key)
 ```

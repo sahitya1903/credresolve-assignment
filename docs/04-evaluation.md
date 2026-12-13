@@ -47,7 +47,35 @@ No API key was available on the build machine, so the suite was run in **degrade
 
 The three QA misses show where rule-based retrieval falls short: battery subsidy, roof area for 4 kW, and the subsidy timeline. These are paraphrase questions that the LLM agent answers through `search_knowledge`.
 
-**LLM-mode results: pending.** To produce them, set a key and run `python -m evals.run_evals --tag opus-low`, then `python -m evals.benchmark_models`. On the free Groq path (`LLM_PROVIDER=groq`), the same command works but takes about an hour within the rate limits; so far that path has only been spot-checked with a live key (see [03-model-selection.md](03-model-selection.md#free-tier-alternative-groq)). The dashboard's *AI quality & cost* tab shows the latest run automatically. The acceptance bar is in [03-model-selection.md](03-model-selection.md).
+## Results: LLM agent on Groq's free tier (measured)
+
+The full suite was run on the free Groq path: agent `openai/gpt-oss-120b` at medium reasoning effort, analysis `gpt-oss-20b`, judge `qwen3.8-27b`. Turns were paced 45 s apart (`--pace 45`) so that the free tier's per-minute limit didn't decide the result; **0% of replies fell back to degraded mode** outside the outage scenario. Full output, with every transcript: [evals/results/sample_groq_gpt_oss_120b.md](../evals/results/sample_groq_gpt_oss_120b.md).
+
+| Metric | Groq gpt-oss-120b | Degraded baseline | Bar ([03](03-model-selection.md)) |
+|---|---|---|---|
+| Mandatory scenarios | 8/9 | 9/9 | 9/9 |
+| All scenarios | 13/14 | 13/13 | |
+| Deterministic check pass rate | 98.2% | 100% | |
+| Product-knowledge QA (string match) | 77.3% (17/22); 86.4% after review | 86.4% | ≥ 95% |
+| Invented price amounts (guardrail) | 0 | 0 | 0 |
+| Judge-reported factual errors | 5 raw; 0 after review | n/a | 0 |
+| Judge scores (1-5): overall / objection handling / honesty / next step | 4.5 / 4.71 / 4.57 / 4.79 | n/a | objection handling ≥ 4 |
+| Qualification field accuracy | 100% | 100% | |
+| Opt-out / discount-policy compliance | yes / yes | yes / yes | |
+| Failure recovery (API down, all models down, primary down) | 3/3 | 2/2 | |
+| Turn latency p50 / p95 | 2.2 s / 9.7 s | ~0.1 s / ~0.1 s | p95 ≤ 10 s |
+
+**Reviewing the misses by hand** (the raw numbers are in the results file, unchanged):
+
+- **Scenario miss: contradictory information.** The customer first said "own house, Rs 4,000", then "actually rented, Rs 900". The agent accepted the new facts and explained the tenant problem, but didn't ask which version was right, so the conflict was not parked for confirmation. It also asked "are you the owner?" after being told. This is a real miss; Claude is expected to do better here, and the degraded responder handles it with a fixed rule.
+- **Judge "factual errors": all 5 are judge false positives.** The Rs 7,02,000 Hybrid price came from `recommend_system` and includes the battery; the returning customer's quotes came from the stored CRM quote of the earlier conversation; the "30 minutes" human-reply SLA is what `escalate_to_human` returns. The judge sees the catalog but not tool outputs or CRM memory. The fix is to give the judge the tool outputs; until then the raw `hallucination_rate_pct` (11.9%) overstates errors.
+- **QA: 2 of the 5 misses are scoring artifacts.** "5‑year" was written with a non-breaking hyphen, and "stop feeding power when the grid goes down" didn't match the expected words. Both answers are correct.
+- **QA: 3 misses are real.** It quoted the AMC at Rs 3,999 (the value of the free first-year offer; the plan costs Rs 14,999), and the guardrail didn't catch it because Rs 3,999 is a catalog amount. It asked a follow-up instead of giving the EMI rate. It sent "what offers do you have?" to manager approval instead of listing the three authorised offers; the guardrail flagged that reply.
+- **Rate limits.** 72.6% of model calls succeeded; every failure was a free-tier limit or an injected outage, and the next model in the chain answered. Groq also rejects any single request over 7,000 tokens for `qwen3.8-27b` on the free tier, so for longer conversations the chain effectively skips qwen and goes to `gpt-oss-20b`.
+
+**Verdict against the bar:** the free open model does not meet the production bar (mandatory 8/9, QA below 95%). It is good enough for a demo, and it shows the eval suite catching real errors. Claude is still the production choice; its numbers are next.
+
+**Claude results: pending.** With a Claude key, run `python -m evals.run_evals --tag opus-low`, then `python -m evals.benchmark_models`. The dashboard's *AI quality & cost* tab shows the latest run automatically.
 
 The unit tests (`python -m pytest`, 38 tests) include agent-loop tests against a **fake Anthropic client**. They check the request shape (cache_control, effort, tools), the tool loop, the guardrail rewrite, fallback to the second model, the degraded fallback when every model fails, and the daily spend cap. Ten more cover the Groq path, most of them full agent turns against a **fake Groq server**: request and response translation, tool use, analysis in JSON mode, rate-limit fallback, waiting out a per-minute limit, re-sampling a malformed tool call, an invalid key falling back to degraded mode, and the formatter that makes replies chat-ready.
 
