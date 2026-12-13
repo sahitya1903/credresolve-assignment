@@ -75,6 +75,9 @@
 <script>
 const $ = id => document.getElementById(id);
 let leadId = null, lastId = 0, poll = null;
+let busy = false;          // a send is in flight: ignore further Enter presses / mic results
+let pendingEl = null;      // the optimistic customer bubble, replaced by the server's copy
+let refreshQ = Promise.resolve(), refreshing = 0;
 const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const linkify = s => esc(s).replace(/(\/pay\/[\w-]+)/g, '<a href="$1" target="_blank">$1</a>');
 const today = new Date();
@@ -119,18 +122,35 @@ function renderMsg(m) {
   d.innerHTML = `<div class="b">${linkify(m.content)}<div class="meta">${esc(who)} - ${t}</div></div>`;
   $('msgs').appendChild(d);
   $('msgs').scrollTop = 1e9;
+  return d;
 }
 async function openLead(id) {
-  leadId = id; lastId = 0; $('msgs').innerHTML = '';
+  leadId = id; lastId = 0; pendingEl = null; $('msgs').innerHTML = '';
   if (!id) return;
   await refresh(true);
   clearInterval(poll); poll = setInterval(() => refresh(false), 3000);
   showChat();
 }
-async function refresh(full) {
-  if (!leadId) return;
-  const msgs = await api(`/api/leads/${leadId}/messages?after_id=${lastId}`);
-  msgs.forEach(m => { renderMsg(m); lastId = Math.max(lastId, m.id); });
+// One fetch at a time. The 3 s poll and the refresh after a send used to overlap: both asked for
+// messages after the same lastId and both drew them, so a message showed twice.
+function refresh(full) {
+  if (!full && refreshing) return refreshQ;   // a poll while another fetch runs adds nothing
+  refreshing++;
+  refreshQ = refreshQ.catch(() => {}).then(() => fetchNew(full)).finally(() => refreshing--);
+  return refreshQ;
+}
+async function fetchNew(full) {
+  const id = leadId;
+  if (!id) return;
+  const msgs = await api(`/api/leads/${id}/messages?after_id=${lastId}`);
+  if (id !== leadId) return;                  // the lead changed while this was in flight
+  msgs.forEach(m => {
+    if (m.id <= lastId) return;
+    // the server saves the customer message before it calls the model, so a poll can see it
+    // while the reply is still pending: it takes the place of the optimistic bubble
+    if (pendingEl && m.role === 'customer') { pendingEl.remove(); pendingEl = null; }
+    renderMsg(m); lastId = m.id;
+  });
   if (full || msgs.length) await loadState();
 }
 async function loadState() {
@@ -168,31 +188,47 @@ function renderTrace(r) {
   $('trace').innerHTML = h; $('trace').classList.remove('muted');
 }
 async function send() {
+  if (busy) return;
   const text = $('text').value.trim();
   if (!text || !leadId) { if (!leadId) alert('Select or create a lead first'); return; }
+  busy = true;
   $('text').value = ''; $('send').disabled = true; $('typing').style.display = 'block';
-  renderMsg({role: 'customer', content: text, created_at: new Date().toISOString(), channel: $('channel').value});
+  pendingEl = renderMsg({role: 'customer', content: text, created_at: new Date().toISOString(), channel: $('channel').value});
   try {
     const r = await api('/api/chat', {method: 'POST', body: JSON.stringify({lead_id: leadId, message: text, channel: $('channel').value})});
-    $('msgs').lastChild.remove();
+    if (pendingEl) { pendingEl.remove(); pendingEl = null; }   // the refresh below draws the saved copy
     renderTrace(r);
     await refresh(true);
     if ($('tts').checked && r.reply && 'speechSynthesis' in window) {
       const u = new SpeechSynthesisUtterance(r.reply.replace(/\(Our AI advisor.*\)/, '')); u.lang = 'en-IN'; speechSynthesis.speak(u);
     }
   } catch (e) { alert('Error: ' + e.message); }
-  $('send').disabled = false; $('typing').style.display = 'none';
+  busy = false; $('send').disabled = false; $('typing').style.display = 'none';
 }
 $('send').onclick = send;
-$('text').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+// isComposing: an Enter that only confirms a word in an IME or keyboard suggestion; repeat: a held key
+$('text').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); send(); }
+});
 
 // Voice input via the browser's speech-recognition API (free, on-device or browser-provided STT)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {
-  const rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false;
-  rec.onresult = e => { $('text').value = e.results[0][0].transcript; $('mic').textContent = 'Mic'; send(); };
-  rec.onend = () => $('mic').textContent = 'Mic';
-  $('mic').onclick = () => { $('mic').textContent = 'Listening...'; rec.start(); };
+  const rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
+  let listening = false, heard = '';
+  // Chrome (Android especially) can fire onresult several times for one utterance, repeating earlier
+  // text. Keep the latest final transcript and send it once, when recognition ends.
+  rec.onresult = e => { const r = e.results[e.results.length - 1]; if (r.isFinal) heard = r[0].transcript; };
+  rec.onend = () => {
+    listening = false; $('mic').textContent = 'Mic';
+    const t = heard.trim(); heard = '';
+    if (t) { $('text').value = t; send(); }   // if a reply is still pending the text waits in the box
+  };
+  $('mic').onclick = () => {
+    if (listening) { rec.stop(); return; }    // a second tap stops listening instead of starting again
+    heard = ''; listening = true; $('mic').textContent = 'Listening... (tap to stop)';
+    try { rec.start(); } catch (err) { listening = false; $('mic').textContent = 'Mic'; }
+  };
 } else { $('mic').disabled = true; $('mic').title = 'Speech recognition not supported in this browser (use Chrome/Edge)'; }
 
 async function create(withChat) {
