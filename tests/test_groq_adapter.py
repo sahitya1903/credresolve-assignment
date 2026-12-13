@@ -1,7 +1,8 @@
 """Groq provider path (LLM_PROVIDER=groq) against a fake Groq HTTP server - no network, no API key needed.
 
 Verifies the request/response translation, a full agent turn with tool use, fallback to the second model on a
-rate limit, JSON-mode structured output, and degraded mode on an invalid key.
+rate limit, waiting out free-tier per-minute limits, retrying a malformed tool call, JSON-mode structured output,
+and degraded mode on an invalid key.
 """
 import json
 import os
@@ -16,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import httpx  # noqa: E402
 import pytest  # noqa: E402
 
-from app import agent, clock, db, groq_adapter, leads  # noqa: E402
+from app import agent, clock, db, groq_adapter, leads, llm, prompts  # noqa: E402
 from app.config import settings  # noqa: E402
 
 ANALYSIS = {"intent": "evaluating", "sentiment": "positive", "disposition": "interested_undecided",
@@ -112,6 +113,7 @@ def test_agent_turn_with_tools_on_groq(groq):
     assert first["tool_choice"] == "auto" and first["reasoning_effort"] == settings.agent_effort
     assert any(tl["function"]["name"] == "get_quote" for tl in first["tools"])
     assert first["messages"][0]["role"] == "system" and "CRM memory" in first["messages"][0]["content"]
+    assert prompts.OPEN_MODEL_REMINDERS in first["messages"][0]["content"]
     # the tool call and its result were sent back in OpenAI format
     assert second["messages"][-2]["tool_calls"][0]["function"]["name"] == "update_lead_profile"
     assert second["messages"][-1]["role"] == "tool" and second["messages"][-1]["tool_call_id"] == "call_0"
@@ -140,3 +142,54 @@ def test_invalid_key_goes_degraded(groq):
     r = agent.handle_message(lead_id, "What subsidy for 3 kW?", "whatsapp", sync_analysis=True)
     assert r["trace"]["mode"] == "degraded" and "78,000" in r["reply"]
     assert "GROQ_API_KEY" in r["trace"]["degraded_reason"]
+
+
+def test_replies_are_made_chat_ready():
+    raw = "## Your system\nA **3 kW** system costs ₹1,46,000 after subsidy."
+    assert agent.chat_text(raw) == "Your system\nA *3 kW* system costs Rs 1,46,000 after subsidy."
+
+
+def test_groq_agent_chain_has_three_models(groq):
+    assert settings.agent_models == ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+
+
+def rate_limited(retry_after):
+    return httpx.Response(429, headers={"retry-after": str(retry_after)},
+                          json={"error": {"code": "rate_limit_exceeded", "message": "tokens per minute"}})
+
+
+def test_all_models_rate_limited_waits_once_and_retries(groq, monkeypatch):
+    lead_id, install = groq
+    slept = []
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    fake = install([rate_limited(19), rate_limited(30), rate_limited(12),
+                    chat_response("openai/gpt-oss-20b", "The Pro panels carry a 30-year performance warranty.")])
+    r = agent.handle_message(lead_id, "Warranty on Pro?", "whatsapp", sync_analysis=True)
+    assert r["trace"]["mode"] == "llm" and r["trace"]["model"] == "openai/gpt-oss-20b"
+    assert slept == [12.5]                                # waited for the model that frees up first, once
+    assert fake.agent_requests()[-1]["model"] == "openai/gpt-oss-20b"
+
+
+def test_long_rate_limit_goes_degraded_without_escalation(groq, monkeypatch):
+    lead_id, install = groq
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    install([rate_limited(50)] * 3)
+    r = agent.handle_message(lead_id, "What subsidy for 3 kW?", "whatsapp", sync_analysis=True)
+    assert r["trace"]["mode"] == "degraded" and "78,000" in r["reply"]
+    # a per-minute burst is not an outage: no high-priority "AI unable" escalation for the sales team
+    assert not db.query_one("SELECT 1 FROM escalations WHERE category='ai_unable'")
+
+
+def test_malformed_tool_call_is_resampled(groq):
+    lead_id, install = groq
+    bad = httpx.Response(400, json={"error": {"code": "tool_use_failed",
+                                              "message": "attempted to call tool 'search_k' which was not in request.tools"}})
+    fake = install([bad, chat_response("openai/gpt-oss-120b", "Net metering lets you export surplus units.")])
+    r = agent.handle_message(lead_id, "What is net metering?", "whatsapp", sync_analysis=True)
+    assert r["trace"]["mode"] == "llm" and r["trace"]["fell_back"] is False
+    assert [x["model"] for x in fake.agent_requests()] == ["openai/gpt-oss-120b"] * 2
+
+
+def test_markdown_tables_are_flattened():
+    raw = "Quote:\n\n| Item | Amount |\n|------|-------:|\n| Gross price | Rs 1,68,000 |\n| Net price | Rs 90,000 |"
+    assert agent.chat_text(raw) == "Quote:\n\n- Gross price: Rs 1,68,000\n- Net price: Rs 90,000"

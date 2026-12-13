@@ -36,6 +36,10 @@ class BudgetExceeded(LLMUnavailable):
     """The daily LLM spend cap (DAILY_LLM_BUDGET_USD) is used up; callers fall back exactly as for an outage."""
 
 
+class RateLimited(LLMUnavailable):
+    """Every model failed only on per-minute rate limits (Groq free tier): a short burst, not an outage."""
+
+
 class SimulatedOutage(Exception):
     pass
 
@@ -129,7 +133,10 @@ def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
     mode = failures.get("llm")
     extra_latency = int(failures.get("llm_latency_ms") or 0)
     errors: list[str] = []
-    for i, model in enumerate(models):
+    attempts, waits, rate_errors, i = list(models), {}, 0, -1
+    while i + 1 < len(attempts):
+        i += 1
+        model = attempts[i]
         t0 = time.perf_counter()
         try:
             if extra_latency:
@@ -154,6 +161,10 @@ def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
             _log(purpose, model, lead_id, conversation_id, int((time.perf_counter() - t0) * 1000), False,
                  error=f"auth: {e}")
             raise LLMUnavailable(f"Invalid {settings.api_key_name}.") from e
+        except groq_adapter.GroqRateLimited as e:
+            errors.append(f"{model}: {e}")
+            waits[model] = e.retry_after
+            rate_errors += 1
         except groq_adapter.GroqError as e:
             errors.append(f"{model}: {e}")
         except anthropic.BadRequestError as e:
@@ -171,6 +182,15 @@ def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
             errors.append(str(e))
         _log(purpose, model, lead_id, conversation_id, int((time.perf_counter() - t0) * 1000), False,
              error=errors[-1])
+        if i == len(attempts) - 1 and len(attempts) == len(models) and waits:
+            # Every model failed and some only on per-minute rate limits (Groq free tier): wait for the one that
+            # frees up first and try it once more, instead of dropping the customer into degraded mode.
+            retry_model, wait = min(waits.items(), key=lambda kv: kv[1])
+            if 0 < wait <= settings.groq_max_wait_seconds:
+                time.sleep(wait + 0.5)
+                attempts.append(retry_model)
+    if errors and rate_errors == len(errors):
+        raise RateLimited("; ".join(errors))
     raise LLMUnavailable("; ".join(errors))
 
 

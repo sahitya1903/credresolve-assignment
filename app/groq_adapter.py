@@ -36,6 +36,14 @@ class GroqAuthError(GroqError):
     """Missing or invalid GROQ_API_KEY: no model will work, so the caller stops trying."""
 
 
+class GroqRateLimited(GroqError):
+    """HTTP 429. retry_after is how long Groq says to wait (seconds); the caller decides whether to wait."""
+
+    def __init__(self, message: str, retry_after: float = 0.0):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 def client() -> httpx.Client:
     global _http
     if _http is None:
@@ -148,6 +156,13 @@ def to_anthropic_shape(data: dict, model: str) -> Any:
     return NS(content=blocks, stop_reason=stop, usage=usage, model=data.get("model") or model)
 
 
+def _retry_after(r: httpx.Response) -> float:
+    try:
+        return float(r.headers.get("retry-after") or 0)
+    except ValueError:
+        return 0.0
+
+
 def create(*, model: str, system: Any, messages: list[dict], tools: list[dict] | None = None,
            max_tokens: int = 4096, effort: str | None = None, output_schema: dict | None = None) -> Any:
     """One chat-completions request, returned in the Anthropic response shape the agent loop expects."""
@@ -161,12 +176,15 @@ def create(*, model: str, system: Any, messages: list[dict], tools: list[dict] |
             raise GroqError(f"timeout after {settings.llm_timeout_seconds}s") from e
         except httpx.HTTPError as e:
             raise GroqError(f"connection error: {e}") from e
-        if r.status_code == 429 and attempt == 1:
+        if attempt == 1 and r.status_code == 429:
             # Free-tier per-minute limits: wait out a short Retry-After once rather than failing the turn.
-            wait = float(r.headers.get("retry-after") or 0)
+            wait = _retry_after(r)
             if 0 < wait <= 8:
                 time.sleep(wait)
                 continue
+        if attempt == 1 and r.status_code == 400 and "tool_use_failed" in r.text:
+            # The model emitted a malformed tool call (e.g. a garbled tool name). Sampling again usually fixes it.
+            continue
         break
     if r.status_code in (401, 403):
         raise GroqAuthError(f"HTTP {r.status_code}: {r.text[:200]}")
@@ -176,6 +194,8 @@ def create(*, model: str, system: Any, messages: list[dict], tools: list[dict] |
             detail = f"{err.get('code') or err.get('type') or ''} {err.get('message') or ''}".strip()
         except ValueError:
             detail = r.text[:200]
+        if r.status_code == 429:
+            raise GroqRateLimited(f"HTTP 429: {detail[:300]}", _retry_after(r))
         raise GroqError(f"HTTP {r.status_code}: {detail[:300]}")
     return to_anthropic_shape(r.json(), model)
 

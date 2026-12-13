@@ -15,6 +15,7 @@ Pipeline for every inbound message
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from datetime import timedelta
@@ -129,7 +130,7 @@ def handle_message(lead_id: str, text: str, channel: str = "web", sync_analysis:
         trace.update(mode="degraded", tools=used, degraded_reason=str(e))
         db.update("conversations", "id", conv_id, {"degraded": 1})
         db.log_event(lead_id, "degraded_mode_reply", {"reason": str(e)[:300]})
-        if settings.llm_enabled and not isinstance(e, llm.BudgetExceeded) and not db.query_one(
+        if settings.llm_enabled and not isinstance(e, (llm.BudgetExceeded, llm.RateLimited)) and not db.query_one(
                 "SELECT 1 FROM escalations WHERE conversation_id=? AND category='ai_unable'", [conv_id]):
             # Real outage (not offline demo): make sure a human picks this lead up.
             db.insert("escalations", {"lead_id": lead_id, "conversation_id": conv_id, "category": "ai_unable",
@@ -139,11 +140,42 @@ def handle_message(lead_id: str, text: str, channel: str = "web", sync_analysis:
     return _finish(lead_id, conv_id, channel, reply, trace, t0, sync_analysis)
 
 
+def chat_text(text: str) -> str:
+    """Make a model reply chat-ready, whatever the model: Rs instead of the rupee sign, WhatsApp *bold* instead of
+    Markdown **bold**, no Markdown headings or tables, plain spaces instead of narrow/no-break spaces."""
+    t = (text or "").replace("\u202f", " ").replace("\u00a0", " ")
+    t = re.sub(r"\u20b9\s*", "Rs ", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"*\1*", t)
+    t = re.sub(r"(?m)^#{1,6}\s*", "", t)
+    return _flatten_tables(t).strip()
+
+
+_TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+
+
+def _flatten_tables(text: str) -> str:
+    """A Markdown table does not render in WhatsApp/SMS: turn each row into 'label: value' and drop the header."""
+    lines, out = text.split("\n"), []
+    for i, line in enumerate(lines):
+        if _TABLE_SEP.match(line):
+            continue
+        if line.strip().startswith("|"):
+            if i + 1 < len(lines) and _TABLE_SEP.match(lines[i + 1]):
+                continue                        # header row
+            cells = [c.strip() for c in line.strip().strip("|").split("|") if c.strip()]
+            out.append(f"- {cells[0]}: {' - '.join(cells[1:])}" if len(cells) > 1 else f"- {''.join(cells)}")
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
 def _run_llm_agent(lead: dict, ctx: tools.ToolContext, text: str) -> tuple[str, dict]:
     system = [
         {"type": "text", "text": prompts.static_system(), "cache_control": {"type": "ephemeral"}},
         {"type": "text", "text": prompts.lead_memory(lead, ctx.conversation_id)},
     ]
+    if settings.llm_provider == "groq":
+        system.append({"type": "text", "text": prompts.OPEN_MODEL_REMINDERS})
     messages: list[dict] = _history(ctx.conversation_id)
     hints = []
     if guardrails.detect_human_request(text):
@@ -164,7 +196,7 @@ def _run_llm_agent(lead: dict, ctx: tools.ToolContext, text: str) -> tuple[str, 
     reply = ""
     for _ in range(MAX_TOOL_ITERATIONS + 2):
         trace["iterations"] += 1
-        res = llm.call(purpose="agent_turn", models=[settings.agent_model, settings.agent_fallback_model],
+        res = llm.call(purpose="agent_turn", models=settings.agent_models,
                        system=system, messages=messages, tools=tools.TOOLS, max_tokens=16000,
                        effort=settings.agent_effort, lead_id=lead["id"], conversation_id=ctx.conversation_id)
         trace["model"] = res.model
@@ -191,7 +223,7 @@ def _run_llm_agent(lead: dict, ctx: tools.ToolContext, text: str) -> tuple[str, 
                                 "content": json.dumps(out, default=str), "is_error": is_err})
             messages.append({"role": "user", "content": results})
             continue
-        reply = res.text.strip()
+        reply = chat_text(res.text)
         violations = guardrails.check_reply(reply, grounded)
         if violations and rewrites == 0:
             rewrites += 1

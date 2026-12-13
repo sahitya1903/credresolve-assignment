@@ -35,6 +35,8 @@ class Settings:
     anthropic_api_key: str = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     groq_api_key: str = os.environ.get("GROQ_API_KEY", "").strip()
     groq_base_url: str = _env("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+    # Free tier is ~8k tokens/min per model. If every model is rate-limited, wait this long at most and retry once.
+    groq_max_wait_seconds: float = float(_env("GROQ_MAX_WAIT_SECONDS", "25"))
 
     # AI models (each provider has its own variables, so switching provider never mixes model IDs)
     if llm_provider == "groq":
@@ -47,7 +49,8 @@ class Settings:
         agent_fallback_model: str = _env("AGENT_FALLBACK_MODEL", "claude-sonnet-5-5")
         fast_model: str = _env("FAST_MODEL", "claude-haiku-5-5")
         judge_model: str = _env("JUDGE_MODEL", "claude-sonnet-5-5")
-    agent_effort: str = _env("AGENT_EFFORT", "low")
+    # Open-weight models skip tool calls at low reasoning effort, so Groq defaults to medium.
+    agent_effort: str = _env("AGENT_EFFORT", "medium" if llm_provider == "groq" else "low")
     llm_timeout_seconds: float = float(_env("LLM_TIMEOUT_SECONDS", "45"))
     # Spend cap for public demos: once live LLM spend for the local day reaches this, the app answers in degraded
     # mode until midnight. 0 = no cap (local runs, evals and benchmarks).
@@ -82,11 +85,20 @@ class Settings:
     smtp_user: str = os.environ.get("SMTP_USER", "").strip()
     smtp_password: str = os.environ.get("SMTP_PASSWORD", "").strip()
 
-    prompt_version: str = "sales-agent-v3"
+    prompt_version: str = "sales-agent-v4"
 
     @property
     def llm_enabled(self) -> bool:
         return bool(self.groq_api_key if self.llm_provider == "groq" else self.anthropic_api_key)
+
+    @property
+    def agent_models(self) -> list[str]:
+        """Model chain for agent turns. On Groq's free tier each model has its own tokens-per-minute budget, so the
+        fast model joins as a third fallback: a busy turn moves to the next model instead of to degraded mode."""
+        chain = [self.agent_model, self.agent_fallback_model]
+        if self.llm_provider == "groq":
+            chain.append(self.fast_model)
+        return list(dict.fromkeys(chain))
 
     @property
     def api_key_name(self) -> str:
