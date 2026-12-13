@@ -1,17 +1,9 @@
 """Unit tests for the deterministic core: pricing, guardrails, compliance, follow-up policy, profile logic."""
-import os
-import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
-os.environ["DB_PATH"] = "tests/test.db"
-os.environ["SCHEDULER_ENABLED"] = "0"
-os.environ["ANTHROPIC_API_KEY"] = ""
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import pytest
 
-import pytest  # noqa: E402
-
-from app import agent, catalog, clock, db, followup, guardrails, kb, leads  # noqa: E402
+from app import agent, catalog, clock, db, followup, guardrails, kb, leads
 
 
 @pytest.fixture(autouse=True)

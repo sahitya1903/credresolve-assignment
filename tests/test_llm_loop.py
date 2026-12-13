@@ -4,21 +4,14 @@ Verifies: tool-use loop, tool execution + persistence, guardrail-triggered rewri
 structured analysis parsing, cost/latency logging.
 """
 import json
-import os
-import sys
-from pathlib import Path
 from types import SimpleNamespace as NS
 
-os.environ["DB_PATH"] = "tests/test.db"
-os.environ["SCHEDULER_ENABLED"] = "0"
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import anthropic
+import httpx2
+import pytest
 
-import anthropic  # noqa: E402
-import httpx2  # noqa: E402
-import pytest  # noqa: E402
-
-from app import agent, clock, db, leads, llm  # noqa: E402
-from app.config import settings  # noqa: E402
+from app import agent, clock, db, leads, llm
+from app.config import settings
 
 
 def usage(i=1000, o=200):

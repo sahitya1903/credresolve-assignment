@@ -4,7 +4,10 @@ app.config only fills variables that are not already set (setdefault), so blanki
 module imports the app - wins over whatever .env contains. Tests that exercise a provider patch settings directly.
 """
 import os
+import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ["LLM_PROVIDER"] = "anthropic"
 os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ["GROQ_API_KEY"] = ""

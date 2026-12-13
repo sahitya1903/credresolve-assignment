@@ -17,3 +17,7 @@ evals/eval.db*
 evals/results/latest.md
 evals/results/run_*.json
 tests/test.db*
+
+# Submission email draft (holds the admin token once filled in)
+SUBMISSION_NOTE.md
+.vscode/

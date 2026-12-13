@@ -5,20 +5,13 @@ rate limit, waiting out free-tier per-minute limits, retrying a malformed tool c
 and degraded mode on an invalid key.
 """
 import json
-import os
-import sys
-from pathlib import Path
 from types import SimpleNamespace as NS
 
-os.environ["DB_PATH"] = "tests/test.db"
-os.environ["SCHEDULER_ENABLED"] = "0"
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import httpx
+import pytest
 
-import httpx  # noqa: E402
-import pytest  # noqa: E402
-
-from app import agent, clock, db, groq_adapter, leads, llm, prompts  # noqa: E402
-from app.config import settings  # noqa: E402
+from app import agent, clock, db, groq_adapter, leads, llm, prompts
+from app.config import settings
 
 ANALYSIS = {"intent": "evaluating", "sentiment": "positive", "disposition": "interested_undecided",
             "summary": "Owner in Pune, bill Rs 4,500; considering Arka Pro.",

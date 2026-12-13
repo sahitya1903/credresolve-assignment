@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from app import catalog, clock, db, failures, followup, leads
+from app import catalog, clock, db, failures, followup
 from app.config import settings
 
 

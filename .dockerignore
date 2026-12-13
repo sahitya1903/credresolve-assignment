@@ -7,3 +7,4 @@ __pycache__
 reports/daily_report_*
 evals/results/run_*
 *.pdf
+SUBMISSION_NOTE.md
