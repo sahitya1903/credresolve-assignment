@@ -29,12 +29,24 @@ def _env(name: str, default: str) -> str:
 
 
 class Settings:
-    # AI models
+    # AI provider: "anthropic" (Claude - the production design) or "groq" (free tier, open-weight models
+    # through an OpenAI-compatible API; see app/groq_adapter.py and docs/03-model-selection.md).
+    llm_provider: str = _env("LLM_PROVIDER", "anthropic").lower()
     anthropic_api_key: str = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    agent_model: str = _env("AGENT_MODEL", "claude-opus-5-5")
-    agent_fallback_model: str = _env("AGENT_FALLBACK_MODEL", "claude-sonnet-5-5")
-    fast_model: str = _env("FAST_MODEL", "claude-haiku-5-5")
-    judge_model: str = _env("JUDGE_MODEL", "claude-sonnet-5-5")
+    groq_api_key: str = os.environ.get("GROQ_API_KEY", "").strip()
+    groq_base_url: str = _env("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+
+    # AI models (each provider has its own variables, so switching provider never mixes model IDs)
+    if llm_provider == "groq":
+        agent_model: str = _env("GROQ_AGENT_MODEL", "openai/gpt-oss-120b")
+        agent_fallback_model: str = _env("GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b")
+        fast_model: str = _env("GROQ_FAST_MODEL", "openai/gpt-oss-20b")
+        judge_model: str = _env("GROQ_JUDGE_MODEL", "qwen/qwen3.8-27b")
+    else:
+        agent_model: str = _env("AGENT_MODEL", "claude-opus-5-5")
+        agent_fallback_model: str = _env("AGENT_FALLBACK_MODEL", "claude-sonnet-5-5")
+        fast_model: str = _env("FAST_MODEL", "claude-haiku-5-5")
+        judge_model: str = _env("JUDGE_MODEL", "claude-sonnet-5-5")
     agent_effort: str = _env("AGENT_EFFORT", "low")
     llm_timeout_seconds: float = float(_env("LLM_TIMEOUT_SECONDS", "45"))
     # Spend cap for public demos: once live LLM spend for the local day reaches this, the app answers in degraded
@@ -74,12 +86,17 @@ class Settings:
 
     @property
     def llm_enabled(self) -> bool:
-        return bool(self.anthropic_api_key)
+        return bool(self.groq_api_key if self.llm_provider == "groq" else self.anthropic_api_key)
+
+    @property
+    def api_key_name(self) -> str:
+        return "GROQ_API_KEY" if self.llm_provider == "groq" else "ANTHROPIC_API_KEY"
 
 
 settings = Settings()
 
-# USD per million tokens. Cache reads/writes priced separately (see docs/03_model_selection.md).
+# USD per million tokens. Cache reads/writes priced separately (see docs/03-model-selection.md).
+# Models not listed (e.g. Groq free tier) are logged at $0.
 MODEL_PRICING = {
     "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50},

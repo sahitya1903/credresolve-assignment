@@ -77,7 +77,8 @@ def report_file(name: str) -> Any:
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict:
     return {"ok": True, "llm_enabled": settings.llm_enabled,
-            "mode": "llm" if settings.llm_enabled else "degraded (no ANTHROPIC_API_KEY)",
+            "provider": settings.llm_provider,
+            "mode": "llm" if settings.llm_enabled else f"degraded (no {settings.api_key_name})",
             "llm_budget": llm.budget_status(),
             "models": {"agent": settings.agent_model, "fallback": settings.agent_fallback_model,
                        "fast": settings.fast_model, "judge": settings.judge_model, "effort": settings.agent_effort},

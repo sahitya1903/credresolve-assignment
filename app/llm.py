@@ -1,4 +1,7 @@
-"""LLM gateway: the only module that talks to the Anthropic API.
+"""LLM gateway: every model call in the app goes through call() here.
+
+Provider: Anthropic (Claude) by default; with LLM_PROVIDER=groq, requests are translated for Groq's free tier by
+app/groq_adapter.py and come back in the same shape, so the agent loop, tools and guardrails are unchanged.
 
 Responsibilities
   * model fallback chain   - e.g. Opus 5.5 -> Sonnet 5.5; if every model fails the caller gets
@@ -18,7 +21,7 @@ from typing import Any
 
 import anthropic
 
-from . import clock, db, failures
+from . import clock, db, failures, groq_adapter
 from .config import MODEL_PRICING, settings
 
 _client: anthropic.Anthropic | None = None
@@ -71,7 +74,11 @@ def client() -> anthropic.Anthropic:
 
 
 def cost_usd(model: str, usage: Any) -> float:
-    p = MODEL_PRICING.get(model) or MODEL_PRICING["claude-opus-5-5"]
+    p = MODEL_PRICING.get(model)
+    if p is None:
+        if not model.startswith("claude"):
+            return 0.0          # Groq free tier (or any unpriced non-Claude model)
+        p = MODEL_PRICING["claude-opus-5-5"]
     get = (lambda k: getattr(usage, k, 0) or 0)
     return (get("input_tokens") * p["input"] + get("output_tokens") * p["output"]
             + get("cache_read_input_tokens") * p["cache_read"]
@@ -93,12 +100,30 @@ def _log(purpose: str, model: str, lead_id: str | None, conversation_id: int | N
     })
 
 
+def _anthropic_create(model: str, system: Any, messages: list[dict], tools: list[dict] | None, max_tokens: int,
+                      effort: str | None, output_schema: dict | None) -> Any:
+    kwargs: dict[str, Any] = {"model": model, "max_tokens": max_tokens, "system": system, "messages": messages}
+    if tools:
+        kwargs["tools"] = tools
+    output_config: dict[str, Any] = {}
+    if effort:
+        output_config["effort"] = effort
+    if output_schema:
+        output_config["format"] = {"type": "json_schema", "schema": output_schema}
+    if output_config:
+        kwargs["output_config"] = output_config
+    if model in FALLBACK_CAPABLE:
+        # Policy refusals are re-run server-side on a suitable model inside the same call.
+        return client().beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+    return client().messages.create(**kwargs)
+
+
 def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
          tools: list[dict] | None = None, max_tokens: int = 16000, effort: str | None = "low",
          output_schema: dict | None = None, lead_id: str | None = None,
          conversation_id: int | None = None) -> LLMResult:
     if not settings.llm_enabled:
-        raise LLMUnavailable("No ANTHROPIC_API_KEY configured - running in degraded mode.")
+        raise LLMUnavailable(f"No {settings.api_key_name} configured - running in degraded mode.")
     if settings.daily_llm_budget_usd and budget_status()["exhausted"]:
         raise BudgetExceeded(f"Daily LLM budget of ${settings.daily_llm_budget_usd} reached - degraded mode until midnight.")
     mode = failures.get("llm")
@@ -111,23 +136,11 @@ def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
                 time.sleep(extra_latency / 1000)
             if mode == "all" or (mode == "primary" and i == 0):
                 raise SimulatedOutage(f"Injected outage: {model} unavailable (503)")
-            kwargs: dict[str, Any] = {"model": model, "max_tokens": max_tokens,
-                                      "system": system, "messages": messages}
-            if tools:
-                kwargs["tools"] = tools
-            output_config: dict[str, Any] = {}
-            if effort:
-                output_config["effort"] = effort
-            if output_schema:
-                output_config["format"] = {"type": "json_schema", "schema": output_schema}
-            if output_config:
-                kwargs["output_config"] = output_config
-            if model in FALLBACK_CAPABLE:
-                # Policy refusals are re-run server-side on a suitable model inside the same call.
-                resp = client().beta.messages.create(
-                    betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
+            if settings.llm_provider == "groq":
+                resp = groq_adapter.create(model=model, system=system, messages=messages, tools=tools,
+                                           max_tokens=max_tokens, effort=effort, output_schema=output_schema)
             else:
-                resp = client().messages.create(**kwargs)
+                resp = _anthropic_create(model, system, messages, tools, max_tokens, effort, output_schema)
             latency = int((time.perf_counter() - t0) * 1000)
             served = getattr(resp, "model", model) or model
             cost = cost_usd(served, resp.usage)
@@ -137,10 +150,12 @@ def call(*, purpose: str, models: list[str], system: Any, messages: list[dict],
                 continue
             _log(purpose, served, lead_id, conversation_id, latency, True, resp.usage, cost=cost)
             return LLMResult(resp, served, latency, cost, fell_back=i > 0, errors=errors)
-        except anthropic.AuthenticationError as e:
+        except (anthropic.AuthenticationError, groq_adapter.GroqAuthError) as e:
             _log(purpose, model, lead_id, conversation_id, int((time.perf_counter() - t0) * 1000), False,
                  error=f"auth: {e}")
-            raise LLMUnavailable("Invalid Anthropic API key.") from e
+            raise LLMUnavailable(f"Invalid {settings.api_key_name}.") from e
+        except groq_adapter.GroqError as e:
+            errors.append(f"{model}: {e}")
         except anthropic.BadRequestError as e:
             # Usually a parameter this model does not support - try the next model in the chain.
             errors.append(f"{model}: bad request: {e.message}")

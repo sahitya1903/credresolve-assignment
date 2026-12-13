@@ -64,7 +64,7 @@ fetch('/api/health').then(r => r.json()).then(h => {
   m.className = 'pill ' + (live ? 'ok' : 'warn');
   const rows = [
     ['Status', h.ok ? 'Running' : 'Problem'],
-    ['Agent', h.llm_enabled ? `${h.models.agent} (fallback ${h.models.fallback}, effort ${h.models.effort})` : 'Degraded mode: rule-based responder'],
+    ['Agent', h.llm_enabled ? `${h.models.agent} via ${h.provider === 'groq' ? 'Groq (free tier)' : 'Anthropic'} (fallback ${h.models.fallback})` : 'Degraded mode: rule-based responder'],
     ['Analysis model', h.models.fast],
     ['AI spend today', b.daily_cap_usd ? `$${b.spent_today_usd} of $${b.daily_cap_usd} daily cap` : `$${b.spent_today_usd ?? 0} (no cap)`],
     ['Catalog version', h.catalog_version],
@@ -76,7 +76,8 @@ fetch('/api/health').then(r => r.json()).then(h => {
   document.getElementById('status').innerHTML = rows.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('');
   document.getElementById('modeNote').textContent = h.llm_enabled ? '' :
     'No API key is set on this deployment, so replies come from degraded mode: the same tools, pricing, guardrails and CRM ' +
-    'with a rule-based responder (what customers get if every model is down). Set ANTHROPIC_API_KEY to run the Claude agent.';
+    'with a rule-based responder (what customers get if every model is down). Set ANTHROPIC_API_KEY to run the Claude agent, ' +
+    'or LLM_PROVIDER=groq with GROQ_API_KEY to run it on free open-weight models.';
 });
 </script>
 </body></html>

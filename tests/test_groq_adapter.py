@@ -1,0 +1,142 @@
+"""Groq provider path (LLM_PROVIDER=groq) against a fake Groq HTTP server - no network, no API key needed.
+
+Verifies the request/response translation, a full agent turn with tool use, fallback to the second model on a
+rate limit, JSON-mode structured output, and degraded mode on an invalid key.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+os.environ["DB_PATH"] = "tests/test.db"
+os.environ["SCHEDULER_ENABLED"] = "0"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import httpx  # noqa: E402
+import pytest  # noqa: E402
+
+from app import agent, clock, db, groq_adapter, leads  # noqa: E402
+from app.config import settings  # noqa: E402
+
+ANALYSIS = {"intent": "evaluating", "sentiment": "positive", "disposition": "interested_undecided",
+            "summary": "Owner in Pune, bill Rs 4,500; considering Arka Pro.",
+            "objections": [], "competitors_mentioned": [], "interested_products": ["ARKA-PRO"], "lost_reason": "",
+            "next_best_action": "Offer a survey slot", "ai_quality_issues": [],
+            "followup": {"needed": True, "in_hours": 30, "channel": "whatsapp", "angle": "survey",
+                         "stop_reason": "", "needs_human": False}}
+
+
+def chat_response(model, content=None, tool_calls=None, finish="stop"):
+    msg = {"role": "assistant", "content": content}
+    if tool_calls:
+        msg["tool_calls"] = [{"id": f"call_{i}", "type": "function",
+                              "function": {"name": n, "arguments": json.dumps(a)}} for i, (n, a) in enumerate(tool_calls)]
+        finish = "tool_calls"
+    return {"model": model, "choices": [{"index": 0, "message": msg, "finish_reason": finish}],
+            "usage": {"prompt_tokens": 1200, "completion_tokens": 150}}
+
+
+class FakeGroq:
+    """Scripted agent replies; JSON-mode requests (analysis, follow-up copy) get the analysis JSON."""
+
+    def __init__(self, script):
+        self.script, self.requests = list(script), []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.requests.append(body)
+        if "response_format" in body:
+            return httpx.Response(200, json=chat_response(body["model"], json.dumps(ANALYSIS)))
+        item = self.script.pop(0)
+        if isinstance(item, httpx.Response):
+            return item
+        return httpx.Response(200, json=item(body) if callable(item) else item)
+
+    def agent_requests(self):
+        return [r for r in self.requests if "response_format" not in r]
+
+
+@pytest.fixture()
+def groq(monkeypatch):
+    db.reset_all()
+    clock.reset()
+    for k, v in {"llm_provider": "groq", "groq_api_key": "gsk-test", "agent_model": "openai/gpt-oss-120b",
+                 "agent_fallback_model": "qwen/qwen3.8-27b", "fast_model": "openai/gpt-oss-20b"}.items():
+        monkeypatch.setattr(settings, k, v)
+
+    def install(script):
+        fake = FakeGroq(script)
+        monkeypatch.setattr(groq_adapter, "_http", httpx.Client(transport=httpx.MockTransport(fake),
+                                                                  base_url=settings.groq_base_url))
+        return fake
+    lead = leads.create_lead("Groq Customer", "+919000000002", "g@x.com", "Pune")
+    return lead["id"], install
+
+
+def test_translation_round_trip():
+    system = [{"type": "text", "text": "STATIC", "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": "MEMORY"}]
+    messages = [
+        {"role": "user", "content": "hi"},
+        {"role": "system", "content": "operator hint"},
+        {"role": "assistant", "content": [NS(type="thinking", thinking=""), NS(type="text", text="Let me check."),
+                                          NS(type="tool_use", id="call_0", name="get_quote", input={"kw": 3})]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "call_0", "content": "{\"net\": 1}",
+                                      "is_error": False}]},
+    ]
+    out = groq_adapter.to_openai_messages(system, messages)
+    assert out[0] == {"role": "system", "content": "STATIC\n\nMEMORY"}
+    assert out[2] == {"role": "system", "content": "operator hint"}
+    assert out[3]["tool_calls"][0]["function"] == {"name": "get_quote", "arguments": "{\"kw\": 3}"}
+    assert out[3]["content"] == "Let me check."
+    assert out[4] == {"role": "tool", "tool_call_id": "call_0", "content": "{\"net\": 1}"}
+    resp = groq_adapter.to_anthropic_shape(
+        chat_response("qwen/qwen3.8-27b", "<think>hidden</think>Hello!"), "qwen/qwen3.8-27b")
+    assert [b.type for b in resp.content] == ["text"] and resp.content[0].text == "Hello!"
+    assert resp.stop_reason == "end_turn" and resp.usage.input_tokens == 1200
+
+
+def test_agent_turn_with_tools_on_groq(groq):
+    lead_id, install = groq
+    fake = install([
+        chat_response("openai/gpt-oss-120b", tool_calls=[("update_lead_profile", {"fields": {
+            "city": "Pune", "monthly_bill_inr": 4500, "ownership": "owner", "property_type": "independent_house"}})]),
+        chat_response("openai/gpt-oss-120b", "Thanks! An independent house in Pune suits rooftop solar well. "
+                                             "Shall I suggest a system size next?"),
+    ])
+    r = agent.handle_message(lead_id, "Bill is 4500, own house in Pune.", "whatsapp", sync_analysis=True)
+    t = r["trace"]
+    assert t["mode"] == "llm" and t["model"] == "openai/gpt-oss-120b"
+    assert [x["name"] for x in t["tools"]] == ["update_lead_profile"]
+    first, second = fake.agent_requests()
+    assert first["tool_choice"] == "auto" and first["reasoning_effort"] == settings.agent_effort
+    assert any(tl["function"]["name"] == "get_quote" for tl in first["tools"])
+    assert first["messages"][0]["role"] == "system" and "CRM memory" in first["messages"][0]["content"]
+    # the tool call and its result were sent back in OpenAI format
+    assert second["messages"][-2]["tool_calls"][0]["function"]["name"] == "update_lead_profile"
+    assert second["messages"][-1]["role"] == "tool" and second["messages"][-1]["tool_call_id"] == "call_0"
+    lead = db.get_lead(lead_id)
+    assert lead["profile"]["monthly_bill_inr"] == 4500
+    assert lead["disposition"] == "interested_undecided"          # analysis ran through JSON mode on Groq
+    analysis_req = [x for x in fake.requests if "response_format" in x][0]
+    assert analysis_req["model"] == "openai/gpt-oss-20b" and "JSON schema" in analysis_req["messages"][0]["content"]
+    assert db.scalar("SELECT SUM(cost_usd) FROM llm_calls") == 0     # free tier is logged at $0
+    assert db.scalar("SELECT COUNT(*) FROM llm_calls WHERE success=1") >= 3
+
+
+def test_rate_limit_falls_back_to_second_model(groq):
+    lead_id, install = groq
+    fake = install([httpx.Response(429, json={"error": {"code": "rate_limit_exceeded", "message": "slow down"}}),
+                    chat_response("qwen/qwen3.8-27b", "Arka Pro panels carry a 30-year performance warranty.")])
+    r = agent.handle_message(lead_id, "Warranty on Pro?", "whatsapp", sync_analysis=True)
+    assert r["trace"]["fell_back"] is True and r["trace"]["model"] == "qwen/qwen3.8-27b"
+    assert fake.agent_requests()[1]["reasoning_format"] == "hidden"
+    assert db.query_one("SELECT 1 FROM llm_calls WHERE success=0 AND error LIKE '%rate_limit_exceeded%'")
+
+
+def test_invalid_key_goes_degraded(groq):
+    lead_id, install = groq
+    install([httpx.Response(401, json={"error": {"message": "Invalid API Key"}})] * 4)
+    r = agent.handle_message(lead_id, "What subsidy for 3 kW?", "whatsapp", sync_analysis=True)
+    assert r["trace"]["mode"] == "degraded" and "78,000" in r["reply"]
+    assert "GROQ_API_KEY" in r["trace"]["degraded_reason"]
