@@ -49,7 +49,7 @@ The three QA misses show where rule-based retrieval falls short: battery subsidy
 
 **LLM-mode results: pending.** To produce them, set a key and run `python -m evals.run_evals --tag opus-low`, then `python -m evals.benchmark_models`. The dashboard's *AI quality & cost* tab shows the latest run automatically. The acceptance bar is in [03-model-selection.md](03-model-selection.md).
 
-The unit tests (`python -m pytest`, 28 tests) include agent-loop tests against a **fake Anthropic client**. They check the request shape (cache_control, effort, tools), the tool loop, the guardrail rewrite, fallback to the second model, the degraded fallback when every model fails, and the daily spend cap.
+The unit tests (`python -m pytest`, 32 tests) include agent-loop tests against a **fake Anthropic client**. They check the request shape (cache_control, effort, tools), the tool loop, the guardrail rewrite, fallback to the second model, the degraded fallback when every model fails, and the daily spend cap. Four more run full agent turns against a **fake Groq server**: request and response translation, tool use, analysis in JSON mode, rate-limit fallback, and an invalid key falling back to degraded mode.
 
 ## 2. Online monitoring (every live conversation)
 

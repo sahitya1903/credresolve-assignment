@@ -41,6 +41,27 @@ Assumptions:
 
 (USD→INR at 85.) The real figure comes from `llm_calls`: the dashboard's *AI quality & cost* tab and the daily report show cost per conversation and per conversion from logged token usage.
 
+## Free-tier alternative (Groq)
+
+Claude is the production choice; the reasons are in the table above. A public demo still needs a live model, and Claude's API has no free tier. So the AI connector supports a second provider: with `LLM_PROVIDER=groq`, every call goes to Groq's free tier through `app/groq_adapter.py`. The adapter translates Claude-style requests (system blocks, `tool_use` / `tool_result` blocks, tool schemas) to Groq's OpenAI-compatible Chat Completions API and translates replies back. The agent loop, tools, guardrails, follow-ups, reporting and evals don't change.
+
+| Job | Claude (production) | Groq free tier (demo) |
+|---|---|---|
+| Sales agent | `claude-opus-5-5` | `openai/gpt-oss-120b` (reasoning effort `low`) |
+| Fallback agent | `claude-sonnet-5-5` | `qwen/qwen3.8-27b` |
+| Analysis, follow-up copy | `claude-haiku-5-5` | `openai/gpt-oss-20b` |
+| Eval judge | `claude-sonnet-5-5` | `qwen/qwen3.8-27b` (different family from the agent) |
+
+**What changes on Groq:**
+- **Prompt caching:** none.
+- **Effort:** becomes `reasoning_effort` on gpt-oss.
+- **Structured outputs:** become JSON mode plus the schema in the prompt. The parser already tolerates stray text.
+- **Refusal handling:** there's no server-side refusal fallback; the app's own model chain still applies.
+- **Cost:** $0 per call on the free tier, logged as such.
+- **Rate limits:** about 30 requests a minute and 1,000 a day per model. A limited call moves to the fallback model, then to degraded mode.
+
+**Expected quality:** open-weight models are typically less reliable than Claude at multi-step tool use, staying within guardrails, and Hinglish. The guardrail layer (grounded amounts, discount authority) matters even more on this path. Measure with `LLM_PROVIDER=groq python -m evals.run_evals` before relying on it. Groq retires models often (Llama 3.3 70B and Qwen 3.6 in 2026), so the IDs are configuration, and `python -m scripts.check_llm` lists the models a key can use.
+
 ## Benchmarking
 
 `python -m evals.benchmark_models` runs the full eval suite once per (model × effort) configuration, each in an isolated database. It tabulates the following into `evals/results/benchmark.md`:

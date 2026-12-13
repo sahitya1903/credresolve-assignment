@@ -30,8 +30,8 @@ The live demo runs in degraded mode: it has no API key, so a rule-based responde
 | | |
 |---|---|
 | Deployed and working | Live demo on Render (degraded mode), Docker image, every page and API |
-| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 28 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
-| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis). It is tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on |
+| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 32 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
+| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis), tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on. A free alternative runs the same loop on Groq's open-weight models, tested against a mocked Groq server; see [Free AI option](#free-ai-option-groq) |
 | Synthetic | All customers, and the AI cost/latency history on the dashboard (labelled "seeded sample") |
 
 Details: [docs/06-limitations.md](docs/06-limitations.md).
@@ -56,10 +56,26 @@ If Claude Code warns that its own `/login` is expiring, run `/login` there befor
 
 **Running without a key.** The app runs in **degraded mode**. A rule-based responder uses the same tools, pricing engine, guardrails and CRM, so every flow except free-form conversation still works. This mode is also what customers get when every model is down.
 
+### Free AI option (Groq)
+
+With no Claude key, the agent can run on Groq's free tier: no card needed, open-weight models, about 1,000 requests a day. That is enough for a few hundred customer messages. `app/groq_adapter.py` translates the app's Claude-style requests to Groq's OpenAI-compatible API and back, so the agent loop, tools, guardrails, analysis and evals are unchanged. Claude remains the production choice; see [model selection](docs/03-model-selection.md#free-tier-alternative-groq).
+
+1. Create a free key at console.groq.com (API Keys → Create API Key).
+2. Add it to `.env` (locally) or to the host's environment variables (Render → Environment):
+
+   ```
+   LLM_PROVIDER=groq
+   GROQ_API_KEY=gsk_...
+   ```
+
+3. Run `python -m scripts.check_llm`. It confirms the key works, the configured models exist, and tool calls and JSON output both work. Defaults: `openai/gpt-oss-120b` (agent), `qwen/qwen3.8-27b` (fallback, judge) and `openai/gpt-oss-20b` (analysis). Override them with `GROQ_AGENT_MODEL`, `GROQ_FALLBACK_MODEL`, `GROQ_FAST_MODEL` and `GROQ_JUDGE_MODEL` if Groq retires one; the script lists what your key can use.
+
+On the free tier, hitting a rate limit makes the turn switch to the fallback model, and then to degraded mode, so customers always get a reply.
+
 Tests and evals:
 
 ```bash
-python -m pytest -q                    # 28 unit + mocked-LLM tests
+python -m pytest -q                    # 32 unit + mocked-LLM tests (Claude and Groq paths)
 python -m evals.run_evals              # scenario + QA + regression evals (LLM mode if a key is set)
 python -m evals.benchmark_models       # model x effort grid (needs a key; about USD 1-3 per config)
 python -m scripts.simulate_traffic     # LLM-simulated customers talking to the agent (needs a key)
