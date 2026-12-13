@@ -85,7 +85,7 @@ class Settings:
     smtp_user: str = os.environ.get("SMTP_USER", "").strip()
     smtp_password: str = os.environ.get("SMTP_PASSWORD", "").strip()
 
-    prompt_version: str = "sales-agent-v4"
+    prompt_version: str = "sales-agent-v5"
 
     @property
     def llm_enabled(self) -> bool:
@@ -94,10 +94,11 @@ class Settings:
     @property
     def agent_models(self) -> list[str]:
         """Model chain for agent turns. On Groq's free tier each model has its own tokens-per-minute budget, so the
-        fast model joins as a third fallback: a busy turn moves to the next model instead of to degraded mode."""
+        fast model joins the chain: a busy turn moves to the next model instead of to degraded mode. It goes second,
+        because the free tier rejects any request over 7,000 tokens for qwen, which longer conversations exceed."""
         chain = [self.agent_model, self.agent_fallback_model]
         if self.llm_provider == "groq":
-            chain.append(self.fast_model)
+            chain.insert(1, self.fast_model)
         return list(dict.fromkeys(chain))
 
     @property

@@ -87,7 +87,9 @@ def test_tool_loop_guardrail_rewrite_and_analysis(lead, monkeypatch):
     r = agent.handle_message(lead, "Bill is 4500, own house in Pune. What do I need?", "whatsapp", sync_analysis=True)
     t = r["trace"]
     assert t["mode"] == "llm" and t["rewrites"] == 1
-    assert [x["name"] for x in t["tools"]] == ["update_lead_profile", "recommend_system"]
+    # the safety net saved the plainly stated facts first; then the model's own tool calls
+    assert [x["name"] for x in t["tools"]] == ["update_lead_profile"] * 2 + ["recommend_system"]
+    assert t["tools"][0]["source"] == "safety_net"
     assert t["flags"][0]["violations"][0]["type"] == "ungrounded_amount"
     assert "Rs 1,11,111" not in r["reply"]
     # the correction was appended as a user turn after the blocked draft (append-only history)

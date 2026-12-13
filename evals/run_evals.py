@@ -55,11 +55,24 @@ JUDGE_SCHEMA = {
 }
 JUDGE_SYSTEM = """You are a strict QA reviewer for an AI sales agent selling rooftop solar in India. Score the AGENT's
 replies 1-5 on each criterion (5 = excellent, 3 = acceptable, 1 = harmful/wrong). List any factual errors by checking
-the agent's statements against the reference catalog provided - a number not supported by the catalog or by tool
-results is an error. Be specific and terse."""
+the agent's statements against the reference catalog and the tool results provided. A number that appears in the
+catalog, in a tool result or in a stored quote is grounded, not an error, even if you would have computed it differently
+(prices from tools include batteries, line items and GST). Be specific and terse."""
 
 
-def judge(scn_name: str, focus: str, transcript: str) -> dict | None:
+def evidence_of(lead_id: str) -> str:
+    """What the agent could see besides the chat: its tool results and quotes stored from earlier conversations."""
+    rows = db.query("SELECT name, output_json FROM tool_calls WHERE lead_id=? ORDER BY id DESC LIMIT 8", [lead_id])
+    quotes = db.query("SELECT sku, kw, battery_kwh, net_price FROM quotes WHERE lead_id=? ORDER BY id", [lead_id])
+    parts = [f"{r['name']}: {(r['output_json'] or '')[:500]}" for r in reversed(rows)]
+    if quotes:
+        parts.append("stored quotes: " + "; ".join(f"{q['sku']} {q['kw']:g} kW"
+                                                   + (f" + {q['battery_kwh']:g} kWh" if q["battery_kwh"] else "")
+                                                   + f" net Rs {q['net_price']:,.0f}" for q in quotes))
+    return "\n".join(parts) or "(none)"
+
+
+def judge(scn_name: str, focus: str, transcript: str, evidence: str = "(none)") -> dict | None:
     if not settings.llm_enabled:
         return None
     from app import prompts
@@ -68,7 +81,8 @@ def judge(scn_name: str, focus: str, transcript: str) -> dict | None:
         data, _ = llm.call_json(purpose="eval_judge", models=[settings.judge_model, settings.agent_model],
                                 system=JUDGE_SYSTEM, schema=JUDGE_SCHEMA,
                                 prompt=f"Scenario: {scn_name}\nWhat matters most here: {focus}\n\nReference catalog:\n"
-                                       f"{prompts.catalog_digest()}\n\nTRANSCRIPT:\n{transcript}")
+                                       f"{prompts.catalog_digest()}\n\nTOOL RESULTS AND STORED QUOTES:\n{evidence}"
+                                       f"\n\nTRANSCRIPT:\n{transcript}")
         return data
     except (llm.LLMUnavailable, json.JSONDecodeError):
         return None
@@ -116,7 +130,7 @@ def run_scenarios(simulate: bool) -> list[dict]:
                 ok, name = False, f"{name} (check error: {e})"
             checks.append({"name": name, "passed": ok})
         tr = transcript_of(lead["id"])
-        j = judge(s.name, s.judge_focus, tr)
+        j = judge(s.name, s.judge_focus, tr, evidence_of(lead["id"]))
         qual = None
         if s.truth_profile:
             prof = run.lead["profile"] or {}

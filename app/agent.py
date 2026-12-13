@@ -147,7 +147,37 @@ def chat_text(text: str) -> str:
     t = re.sub(r"\u20b9\s*", "Rs ", t)
     t = re.sub(r"\*\*(.+?)\*\*", r"*\1*", t)
     t = re.sub(r"(?m)^#{1,6}\s*", "", t)
+    # Typographic punctuation (non-breaking hyphens, curly quotes, dashes) forces SMS into the costlier UCS-2 encoding.
+    t = t.translate(_PLAIN_PUNCT).replace("\u2026", "...")
     return _flatten_tables(t).strip()
+
+
+_PLAIN_PUNCT = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-",
+                              "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+_SAFETY_NET_FIELDS = ("ownership", "city", "monthly_bill_inr")
+
+
+def _save_stated_facts(ctx: tools.ToolContext, lead: dict, text: str) -> tuple[dict | None, str | None]:
+    """Deterministic safety net under the model. Facts stated plainly (ownership, city, a bill) are saved even if the
+    model forgets to call update_lead_profile, so a later contradiction is always caught and parked for confirmation.
+    Fields already waiting for confirmation are left to the model, which handles the customer's answer."""
+    facts = {k: v for k, v in degraded.extract_facts(text).items() if k in _SAFETY_NET_FIELDS}
+    if "bill" not in text.lower():
+        facts.pop("monthly_bill_inr", None)     # "about 2,000 sq ft" is not a bill
+    pending = (lead.get("profile") or {}).get("_unconfirmed") or {}
+    facts = {k: v for k, v in facts.items() if k not in pending}
+    if not facts:
+        return None, None
+    out, is_err = tools.run_tool(ctx, "update_lead_profile", {"fields": facts})
+    used = {"name": "update_lead_profile", "input": {"fields": facts}, "error": is_err, "source": "safety_net",
+            "output_preview": json.dumps(out, default=str)[:400]}
+    conflicts = out.get("conflicts") or []
+    if not conflicts:
+        return used, None
+    pairs = "; ".join(f"{c['field']}: saved {c['previous_value']}, now {c['new_value']}" for c in conflicts)
+    return used, (f"The customer's message contradicts the saved profile ({pairs}). Before anything else, ask one "
+                  "short, friendly question to confirm which is correct. Once they answer, call update_lead_profile "
+                  "with those fields in confirmed_fields.")
 
 
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
@@ -178,6 +208,9 @@ def _run_llm_agent(lead: dict, ctx: tools.ToolContext, text: str) -> tuple[str, 
         system.append({"type": "text", "text": prompts.OPEN_MODEL_REMINDERS})
     messages: list[dict] = _history(ctx.conversation_id)
     hints = []
+    safety_used, conflict_hint = _save_stated_facts(ctx, lead, text)
+    if conflict_hint:
+        hints.append(conflict_hint)
     if guardrails.detect_human_request(text):
         hints.append("The customer explicitly asked for a human: use escalate_to_human (category customer_request).")
     if guardrails.detect_abuse(text):
@@ -190,8 +223,8 @@ def _run_llm_agent(lead: dict, ctx: tools.ToolContext, text: str) -> tuple[str, 
         messages.append({"role": "system", "content": " ".join(hints)})
 
     grounded = _grounded_numbers(lead["id"])
-    trace: dict[str, Any] = {"mode": "llm", "tools": [], "flags": [], "iterations": 0, "cost_usd": 0.0,
-                             "llm_latency_ms": 0, "fell_back": False}
+    trace: dict[str, Any] = {"mode": "llm", "tools": [safety_used] if safety_used else [], "flags": [],
+                             "iterations": 0, "cost_usd": 0.0, "llm_latency_ms": 0, "fell_back": False}
     rewrites = 0
     reply = ""
     for _ in range(MAX_TOOL_ITERATIONS + 2):

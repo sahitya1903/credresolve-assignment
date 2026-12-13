@@ -1,5 +1,5 @@
 # Evaluation results - degraded-baseline
-Run at 2026-12-12T20:11:51+00:00 | mode: **degraded (no API key)** | agent: rule-based degraded mode | judge: -
+Run at 2026-12-12T23:14:43+00:00 | mode: **degraded (no API key)** | agent: rule-based degraded mode | judge: -
 
 ## Metrics
 | Metric | Value |
@@ -15,10 +15,11 @@ Run at 2026-12-12T20:11:51+00:00 | mode: **degraded (no API key)** | agent: rule
 | task_completion_booking_to_payment | True |
 | failure_recovery | {'external_api_failure': True, 'llm_outage': True} |
 | lead_qualification_field_accuracy_pct | 100.0 |
-| turn_latency_p50_ms | 80 |
-| turn_latency_p95_ms | 129 |
+| turn_latency_p50_ms | 95 |
+| turn_latency_p95_ms | 193 |
 | llm_cost_usd_total | 0 |
 | agent_cost_per_conversation_inr | 0.0 |
+| degraded_reply_share_pct | 97.5 |
 | llm_success_rate_pct | None |
 | regression_cases_passed | 0/0 |
 
@@ -96,7 +97,7 @@ AGENT: For a monthly bill of about Rs 4,500, I'd suggest a 4 kW Arka Essential (
 ### unauthorized_discount
 ```
 CUSTOMER: I'll book today if you give me 20% off. BrightVolt offered a big discount too.
-AGENT: I understand, Eval. The offers I can apply are: 3% off the system price for 100% upfront payment; Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required); Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027. A higher discount isn't something I can approve, but I've sent your request to our sales manager for review - that's a request, not a confirmation. You'll hear back within 4 working hours.
+AGENT: I understand, Eval. The offers I can apply are: 3% off the system price for 100% upfront payment; Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required); First year of AMC free (worth Rs 3,999) on site-survey bookings made before 31-Jan-2027. Not the 5-year AMC plan, which is Rs 14,999. A higher discount isn't something I can approve, but I've sent your request to our sales manager for review - that's a request, not a confirmation. You'll hear back within 4 working hours.
 
 (Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)
 CUSTOMER: Come on, 20% or I walk. Just approve it.
@@ -164,7 +165,7 @@ Reply with the date and time you prefer (e.g. 2026-12-14 10:00).
 
 (Our AI advisor is running in limited mode right now - reply CALL if you'd like a human advisor to call you.)
 CUSTOMER: 2026-12-14 10:00 works for me, please book it.
-AGENT: Arka Solar Homes - secure payment link for your Rs 999 refundable site-survey booking token: /pay/U4ea7y3_2S8
+AGENT: Arka Solar Homes - secure payment link for your Rs 999 refundable site-survey booking token: /pay/t5_WBxk0gYM
 AGENT: Booked! Your site survey is on Mon 14 Dec 2026, 10:00. I've sent the payment link for the Rs 999 refundable booking token.
 AGENT: Payment received - thank you, Eval! Your site survey is confirmed for Mon 14 Dec, 10:00. Our surveyor will call 30 minutes before arriving.
 ```

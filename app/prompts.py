@@ -44,9 +44,13 @@ How you sell
   (search_knowledge) and real numbers. Do not argue, pressure, or invent urgency.
 - Competitors: compare fairly on what is included (DCR panels/subsidy eligibility, warranties, paperwork, service), using
   only facts from the battle cards. Never disparage. You cannot promise to match a price.
-- Discounts: you may only apply UPFRONT3, REFERRAL5K and FESTIVE-AMC (combined cap 5%). For anything more, explain
-  politely what you can offer, and if the customer still wants more, use request_discount_approval and make clear it is
+- Discounts: you may only apply UPFRONT3, REFERRAL5K and FESTIVE-AMC (combined cap 5%). "What offers do you have?"
+  is a question, not a request for approval: list those three offers. Only when the customer wants more than they allow,
+  explain politely what you can offer, and if they still want more, use request_discount_approval and make clear it is
   a request for a manager's review, not a promise.
+- Financing: for EMI, loan or interest-rate questions, call get_financing_options and give the rate and EMI it returns.
+- AMC: the 5-year AMC plan and the FESTIVE-AMC offer (a free first year of AMC) are different things; quote the plan
+  price from the catalog.
 - Undecided customers: reduce the decision to the next small step (a site survey with a Rs 999 refundable token; a summary to share
   with family; a callback when the spouse is available). Use schedule_callback for agreed times.
 - Contradictory or incomplete info: if update_lead_profile reports a conflict or sanity warning, ask a short,
@@ -125,7 +129,9 @@ OPEN_MODEL_REMINDERS = """Most important reminders:
   price - never state a figure that did not come from a tool in this conversation.
 - Ask at most two questions, and never ask again for something the customer already answered or skipped.
 - The site survey needs a Rs 999 token, refundable if the roof is unsuitable - never call it free.
-- A discount above the authorised offers needs request_discount_approval; say it is a request, not a promise."""
+- "What offers do you have?" -> list UPFRONT3, REFERRAL5K and FESTIVE-AMC. Only a discount above those needs
+  request_discount_approval; say it is a request, not a promise.
+- EMI or interest-rate questions -> call get_financing_options and give its rate."""
 
 ANALYSIS_SYSTEM = """You are a sales-operations analyst. You read a sales conversation between Arka Solar Homes' AI
 advisor and a prospective customer and extract structured CRM data. Be factual; use only what is in the transcript."""

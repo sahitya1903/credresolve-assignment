@@ -102,7 +102,7 @@
     "agent_authorized": [
       {"code": "UPFRONT3", "description": "3% off the system price for 100% upfront payment", "type": "percent", "value": 3},
       {"code": "REFERRAL5K", "description": "Rs 5,000 off when referred by an existing Arka customer (referrer's phone number required)", "type": "flat", "value": 5000},
-      {"code": "FESTIVE-AMC", "description": "Free first-year AMC worth Rs 3,999 on site-survey bookings made before 31-Jan-2027", "type": "freebie", "value": 3999}
+      {"code": "FESTIVE-AMC", "description": "First year of AMC free (worth Rs 3,999) on site-survey bookings made before 31-Jan-2027. Not the 5-year AMC plan, which is Rs 14,999", "type": "freebie", "value": 3999}
     ],
     "max_total_agent_discount_pct": 5,
     "manager_approval_required_above_pct": 5,

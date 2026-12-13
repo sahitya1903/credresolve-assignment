@@ -76,8 +76,8 @@ fetch('/api/health').then(r => r.json()).then(h => {
   document.getElementById('status').innerHTML = rows.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('');
   document.getElementById('modeNote').textContent = h.llm_enabled ? (h.provider !== 'groq' ? '' :
     'The agent runs on Groq\'s free tier (open-weight models) for this demo; the production design is Claude. The free tier ' +
-    'handles about two customer messages a minute: if a reply mentions "limited mode", the per-minute limit was reached and ' +
-    'the rule-based fallback answered. Waiting a moment brings the AI back.') :
+    'handles about two customer messages a minute and a limited number a day: if a reply mentions "limited mode", a free-tier ' +
+    'limit was reached and the rule-based fallback answered, with the same pricing and tools.') :
     'No API key is set on this deployment, so replies come from degraded mode: the same tools, pricing, guardrails and CRM ' +
     'with a rule-based responder (what customers get if every model is down). Set ANTHROPIC_API_KEY to run the Claude agent, ' +
     'or LLM_PROVIDER=groq with GROQ_API_KEY to run it on free open-weight models.';
