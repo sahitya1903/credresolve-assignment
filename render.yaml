@@ -11,8 +11,12 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
+      - key: LLM_PROVIDER
+        value: groq            # free tier (what the live demo uses); "anthropic" for the Claude design
+      - key: GROQ_API_KEY
+        sync: false            # free key from console.groq.com; leave empty for degraded (rule-based) mode
       - key: ANTHROPIC_API_KEY
-        sync: false            # optional; leave empty for degraded (rule-based) mode
+        sync: false            # only with LLM_PROVIDER=anthropic
       - key: ADMIN_TOKEN
         generateValue: true    # copy from the Environment tab and share with reviewers
       - key: AGENT_MODEL
@@ -22,6 +26,6 @@ services:
       - key: FAST_MODEL
         value: claude-haiku-5-5
       - key: DAILY_LLM_BUDGET_USD
-        value: "2"             # spend cap per day once a key is added; degraded mode after that
+        value: "2"             # Claude spend cap per day; degraded mode after that (Groq's free tier costs $0)
       - key: DAILY_REPORT_HOUR
         value: "19"

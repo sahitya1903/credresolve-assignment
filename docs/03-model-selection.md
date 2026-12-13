@@ -1,6 +1,6 @@
 # 3. Model selection and benchmarking
 
-All model IDs are set in `.env` (`AGENT_MODEL`, `AGENT_FALLBACK_MODEL`, `FAST_MODEL`, `JUDGE_MODEL`, `AGENT_EFFORT`), so changing one needs no code change. Prices are the Anthropic first-party rates as of Dec 2026, in USD per million tokens (input / output).
+All model IDs are set in `.env` (`AGENT_MODEL`, `AGENT_FALLBACK_MODEL`, `FAST_MODEL`, `JUDGE_MODEL`, `AGENT_EFFORT`, and `GROQ_*` for the free-tier path), so changing one needs no code change. Prices are the Anthropic first-party rates as of Dec 2026, in USD per million tokens (input / output).
 
 ## Choices at a glance
 
@@ -61,9 +61,9 @@ Claude is the production choice; the reasons are in the table above. A public de
 - **Cost:** $0 per call on the free tier, logged as such.
 - **Rate limits:** measured on a free key: 1,000 requests a day and **8,000 tokens a minute** per model. The token limit is the one that binds. An agent step sends about 3,500-5,000 tokens (prompt, CRM memory, 14 tool schemas, history), and a customer message takes one to three steps plus an analysis call, so the free tier sustains about two customer messages a minute. A rate-limited call moves to the next model; if all three are limited, the app waits once for the first to free up (`GROQ_MAX_WAIT_SECONDS`, default 25), then answers in degraded mode. A burst like this is not an outage, so it does not open an "AI unable" escalation. A malformed tool call (Groq's `tool_use_failed`) is re-sampled once on the same model.
 
-**Observed quality (spot check with a real key, three-message conversation):** at medium effort the agent saved the profile, took every price, subsidy and payback from `recommend_system`, used lakh-style amounts and routed a 15% discount request through `request_discount_approval`. At low effort it skipped tools and guessed a size. Typical turn: 3-7 s; under rate limiting, 20-45 s or a degraded reply. The full eval suite on this configuration: 8/9 mandatory scenarios, judge 4.5/5, 0 invented price amounts, QA 77.3% (86.4% after review). That is below the production bar; see [04-evaluation.md](04-evaluation.md#results-llm-agent-on-groqs-free-tier-measured). One more free-tier limit showed up there: Groq rejects any single request over 7,000 tokens for `qwen3.8-27b`, so longer conversations fall through to `gpt-oss-20b`. Putting `gpt-oss-20b` second in the chain would avoid that wasted call.
+**Observed quality.** In a spot check with a real key (three messages), at medium effort the agent saved the profile, took every price, subsidy and payback from `recommend_system`, used lakh-style amounts and routed a 15% discount request through `request_discount_approval`. At low effort it skipped tools and guessed a size. Typical turn: 3-7 s; under rate limiting, 20-45 s or a degraded reply. The full eval suite on this configuration: 8/9 mandatory scenarios, judge 4.5/5, 0 invented price amounts, QA 77.3% (86.4% after review). That is below the production bar; see [04-evaluation.md](04-evaluation.md#results-llm-agent-on-groqs-free-tier-measured). One more free-tier limit showed up there: Groq rejects any single request over 7,000 tokens for `qwen3.8-27b`, so longer conversations fall through to `gpt-oss-20b`. Putting `gpt-oss-20b` second in the chain would avoid that wasted call.
 
-**Expected quality:** open-weight models are typically less reliable than Claude at multi-step tool use, staying within guardrails, and Hinglish. The guardrail layer (grounded amounts, discount authority) matters even more on this path. Measure with `LLM_PROVIDER=groq python -m evals.run_evals` before relying on it. Groq retires models often (Llama 3.3 70B and Qwen 3.6 in 2026), so the IDs are configuration, and `python -m scripts.check_llm` lists the models a key can use.
+**Expected quality:** open-weight models are typically less reliable than Claude at multi-step tool use, staying within guardrails, and Hinglish. The guardrail layer (grounded amounts, discount authority) matters even more on this path. The eval run above (`python -m evals.run_evals --pace 45` with `LLM_PROVIDER=groq`) confirms that gap on the mandatory cases. Groq retires models often (Llama 3.3 70B and Qwen 3.6 in 2026), so the IDs are configuration, and `python -m scripts.check_llm` lists the models a key can use.
 
 ## Benchmarking
 
@@ -76,7 +76,7 @@ Claude is the production choice; the reasons are in the table above. A public de
 
 Default grid: Opus 5.5, Sonnet 5.5 and Haiku 5.5 at effort `low`. Add `--efforts low medium` for the effort sweep.
 
-**Status: not yet run.** This build machine had no Anthropic credentials, so no LLM-mode numbers exist yet, and none are invented here. The only measured numbers are the degraded-mode baseline in [04-evaluation.md](04-evaluation.md).
+**Status: not yet run on Claude.** This build machine had no Anthropic credentials, so there are no Claude numbers, and none are invented here. The measured numbers are the degraded-mode baseline and the full run on Groq's `gpt-oss-120b`, both in [04-evaluation.md](04-evaluation.md).
 
 **Decision rule once the numbers exist:** pick the cheapest configuration that holds:
 

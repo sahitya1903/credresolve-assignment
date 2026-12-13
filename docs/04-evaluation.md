@@ -12,7 +12,7 @@ Evaluation runs at three levels:
 |---|---|---|
 | **Scenarios** (`evals/scenarios.py`, 14 total, 9 mandatory) | Behaviour in the mandatory demo cases plus booking-to-payment, human request, power-cut qualification and Hinglish | A scripted multi-turn conversation against the real agent in an isolated database. **Deterministic checks on state and tool calls**, not just reply text. Examples: "no discount >5% in any reply", "`request_discount_approval` was called", "follow-ups cancelled and stage = do_not_contact", "booking + payment link created", "contradiction asked about, not overwritten". With `--simulate`, an LLM-simulated customer replaces the script. |
 | **Product-knowledge QA** (`evals/golden_qa.json`, 22 questions) | Factual accuracy: subsidy, warranties, prices, roof area, EMI, cities, process | A fresh lead per question. The reply must contain every `all_of` group and none of `none_of` (for example wrong subsidy figures). |
-| **LLM judge** (Sonnet 5.5, LLM mode only) | Conversation quality | Rubric scored 1–5: helpfulness, personalisation, objection handling, honesty & compliance, conciseness, next step, overall. It also lists factual errors checked against the catalog. |
+| **LLM judge** (Sonnet 5.5; `qwen3.8-27b` on Groq; LLM mode only) | Conversation quality | Rubric scored 1–5: helpfulness, personalisation, objection handling, honesty & compliance, conciseness, next step, overall. It also lists factual errors checked against the catalog. |
 | **Regression cases** (`evals/regression_cases.json`) | Bad behaviour stays fixed | Built from human-confirmed quality flags (see the loop below) and replayed every run. |
 
 Mapping the assignment's metrics to how they are measured:
@@ -24,7 +24,7 @@ Mapping the assignment's metrics to how they are measured:
 | Lead qualification accuracy | Scenario check: extracted profile fields against the expected values (`lead_qualification_field_accuracy_pct`) |
 | Objection handling | Judge `objection_handling` on the competitor, discount and undecided scenarios |
 | Conversion effectiveness | Task completion (booking → payment link → paid) in evals; the funnel in production |
-| Hallucination rate | Share of replies whose money amounts aren't grounded in tool output or the catalog (`guardrails.check_reply`), plus judge errors |
+| Hallucination rate | Share of replies whose money amounts aren't grounded in tool output or the catalog (`guardrails.check_reply`), plus judge errors (reviewed by hand: the judge doesn't see tool outputs) |
 | Task completion | Booking, payment link, callback scheduled, opt-out recorded: checked on database state |
 | Cost per conversation | Summed from `llm_calls` token usage × price table |
 | Failure recovery | Failure-injection scenarios (booking API down; all LLMs down; primary model down) |
@@ -32,7 +32,7 @@ Mapping the assignment's metrics to how they are measured:
 
 ## Results: degraded-mode baseline (measured)
 
-No API key was available on the build machine, so the suite was run in **degraded mode**. That means the rule-based responder, using the same tools, pricing, guardrails and CRM. This is the floor the system falls back to in an outage, not the LLM agent's quality. Full output: [evals/results/sample_degraded_baseline.md](../evals/results/sample_degraded_baseline.md).
+With no API key, the suite runs in **degraded mode**. That means the rule-based responder, using the same tools, pricing, guardrails and CRM. This is the floor the system falls back to in an outage, not the LLM agent's quality. Full output: [evals/results/sample_degraded_baseline.md](../evals/results/sample_degraded_baseline.md).
 
 | Metric | Degraded baseline |
 |---|---|

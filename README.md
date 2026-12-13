@@ -72,7 +72,7 @@ With no Claude key, the agent can run on Groq's free tier: no card needed, open-
 
 3. Run `python -m scripts.check_llm`. It confirms the key works, the configured models exist, and tool calls and JSON output both work. Defaults: `openai/gpt-oss-120b` (agent), `qwen/qwen3.8-27b` (fallback, judge) and `openai/gpt-oss-20b` (analysis). Override them with `GROQ_AGENT_MODEL`, `GROQ_FALLBACK_MODEL`, `GROQ_FAST_MODEL` and `GROQ_JUDGE_MODEL` if Groq retires one; the script lists what your key can use.
 
-On the free tier, a rate-limited call moves to the next model. If all three are limited, the app waits once for the first to free up (at most `GROQ_MAX_WAIT_SECONDS`, default 25), then falls back to degraded mode, so customers always get a reply. Tested with a real key: replies call the tools for every figure and read correctly; rapid back-to-back messages sometimes take 20-45 s or get a degraded reply.
+On the free tier, a rate-limited call moves to the next model. If all three are limited, the app waits once for the first to free up (at most `GROQ_MAX_WAIT_SECONDS`, default 25), then falls back to degraded mode, so customers always get a reply. The full eval suite has been run on this path: 8/9 mandatory scenarios, judge 4.5/5, 0 invented price amounts ([results and review](docs/04-evaluation.md#results-llm-agent-on-groqs-free-tier-measured)). Rapid back-to-back messages can take 20-45 s or get a degraded reply.
 
 Tests and evals:
 
