@@ -47,18 +47,21 @@ Claude is the production choice; the reasons are in the table above. A public de
 
 | Job | Claude (production) | Groq free tier (demo) |
 |---|---|---|
-| Sales agent | `claude-opus-5-5` | `openai/gpt-oss-120b` (reasoning effort `low`) |
+| Sales agent | `claude-opus-5-5` | `openai/gpt-oss-120b` (reasoning effort `medium`) |
 | Fallback agent | `claude-sonnet-5-5` | `qwen/qwen3.8-27b` |
 | Analysis, follow-up copy | `claude-haiku-5-5` | `openai/gpt-oss-20b` |
 | Eval judge | `claude-sonnet-5-5` | `qwen/qwen3.8-27b` (different family from the agent) |
 
 **What changes on Groq:**
 - **Prompt caching:** none.
-- **Effort:** becomes `reasoning_effort` on gpt-oss.
+- **Effort:** becomes `reasoning_effort` on gpt-oss, and defaults to `medium`: at `low`, gpt-oss-120b answered from its own estimates instead of calling `update_lead_profile` and `recommend_system`.
+- **Prompt:** a short reminders block is appended (plain chat text, tools for every figure, at most two questions, the Rs 999 survey token, discount approval). It repeats rules the open models slipped on in testing; it adds no new policy. Replies also pass through a formatter that turns Markdown tables and headings into chat text.
 - **Structured outputs:** become JSON mode plus the schema in the prompt. The parser already tolerates stray text.
 - **Refusal handling:** there's no server-side refusal fallback; the app's own model chain still applies.
 - **Cost:** $0 per call on the free tier, logged as such.
-- **Rate limits:** about 30 requests a minute and 1,000 a day per model. A limited call moves to the fallback model, then to degraded mode.
+- **Rate limits:** measured on a free key: 1,000 requests a day and **8,000 tokens a minute** per model. The token limit is the one that binds. An agent step sends about 3,500-5,000 tokens (prompt, CRM memory, 14 tool schemas, history), and a customer message takes one to three steps plus an analysis call, so the free tier sustains about two customer messages a minute. A rate-limited call moves to the next model; if all three are limited, the app waits once for the first to free up (`GROQ_MAX_WAIT_SECONDS`, default 25), then answers in degraded mode. A burst like this is not an outage, so it does not open an "AI unable" escalation. A malformed tool call (Groq's `tool_use_failed`) is re-sampled once on the same model.
+
+**Observed quality (spot check with a real key, three-message conversation):** at medium effort the agent saved the profile, took every price, subsidy and payback from `recommend_system`, used lakh-style amounts and routed a 15% discount request through `request_discount_approval`. At low effort it skipped tools and guessed a size. Typical turn: 3-7 s; under rate limiting, 20-45 s or a degraded reply. That is a spot check, not an eval run.
 
 **Expected quality:** open-weight models are typically less reliable than Claude at multi-step tool use, staying within guardrails, and Hinglish. The guardrail layer (grounded amounts, discount authority) matters even more on this path. Measure with `LLM_PROVIDER=groq python -m evals.run_evals` before relying on it. Groq retires models often (Llama 3.3 70B and Qwen 3.6 in 2026), so the IDs are configuration, and `python -m scripts.check_llm` lists the models a key can use.
 

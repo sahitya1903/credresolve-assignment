@@ -49,14 +49,14 @@ The three QA misses show where rule-based retrieval falls short: battery subsidy
 
 **LLM-mode results: pending.** To produce them, set a key and run `python -m evals.run_evals --tag opus-low`, then `python -m evals.benchmark_models`. The dashboard's *AI quality & cost* tab shows the latest run automatically. The acceptance bar is in [03-model-selection.md](03-model-selection.md).
 
-The unit tests (`python -m pytest`, 32 tests) include agent-loop tests against a **fake Anthropic client**. They check the request shape (cache_control, effort, tools), the tool loop, the guardrail rewrite, fallback to the second model, the degraded fallback when every model fails, and the daily spend cap. Four more run full agent turns against a **fake Groq server**: request and response translation, tool use, analysis in JSON mode, rate-limit fallback, and an invalid key falling back to degraded mode.
+The unit tests (`python -m pytest`, 38 tests) include agent-loop tests against a **fake Anthropic client**. They check the request shape (cache_control, effort, tools), the tool loop, the guardrail rewrite, fallback to the second model, the degraded fallback when every model fails, and the daily spend cap. Ten more cover the Groq path, most of them full agent turns against a **fake Groq server**: request and response translation, tool use, analysis in JSON mode, rate-limit fallback, waiting out a per-minute limit, re-sampling a malformed tool call, an invalid key falling back to degraded mode, and the formatter that makes replies chat-ready.
 
 ## 2. Online monitoring (every live conversation)
 
 - **Guardrails on every reply.** Ungrounded amounts, discounts over 5%, price-match promises, subsidy guarantees and PII requests are each flagged in `quality_flags`. The agent auto-corrects once; if that fails it blocks the reply and escalates.
 - **Analyst flags.** The post-turn analysis model flags conversations that look wrong (confused customer, agent ignored a question, frustration).
 - **Operational metrics.** LLM success and fallback rates, the degraded-reply share, latency p50/p95, cost per conversation and per conversion, cache hit ratio, and tool error rate. These appear on the dashboard and in the daily report, with insight detectors for regressions.
-- **Traceability.** Each agent message stores its trace: the model served, tools called, guardrail result, latency and prompt version (`sales-agent-v3`). Any conversation can be audited, and metrics can be split by prompt version.
+- **Traceability.** Each agent message stores its trace: the model served, tools called, guardrail result, latency and prompt version (`sales-agent-v4`). Any conversation can be audited, and metrics can be split by prompt version.
 
 ## 3. The improvement loop
 

@@ -4,9 +4,9 @@
 
 | Area | Status |
 |---|---|
-| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (32 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
+| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (38 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
 | LLM agent loop (request shape, tool loop, rewrite, fallback, degraded fallback) | Verified only against a **fake Anthropic client** in `tests/test_llm_loop.py` |
-| Groq free-tier path (`LLM_PROVIDER=groq`) | Verified against a **fake Groq server** (full agent turns, tool use, JSON mode, fallback). Groq's real endpoint rejects an invalid key with 401, which confirms the URL and auth format. **Not yet run with a real key**: `python -m scripts.check_llm` does that in a minute |
+| Groq free-tier path (`LLM_PROVIDER=groq`) | Verified against a **fake Groq server** (full agent turns, tool use, JSON mode, fallback, rate-limit wait, tool-call retry). **Run with a real free key**: `scripts.check_llm` passes for all three models, and a spot-check conversation used the tools correctly. The free tier's 8,000 tokens a minute per model allows about two customer messages a minute; faster bursts wait or get a degraded reply. Full eval suite on Groq: not run (it would need roughly an hour of rate-limited calls) |
 | LLM agent against the real API | **Not run.** There were no credentials on the build machine. The first thing to do with a key: `python -m evals.run_evals` and `python -m evals.benchmark_models` |
 | Docker image | Built and run locally: it starts in ~10 s as a non-root user and seeds itself; every page loads, and chat, reports, failure switches and file writes work |
 | Render deploy | **Live** at https://credresolve-assignment.onrender.com (free plan, kept awake by an uptime monitor), in degraded mode because no API key is set |

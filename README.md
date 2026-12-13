@@ -30,8 +30,8 @@ The live demo runs in degraded mode: it has no API key, so a rule-based responde
 | | |
 |---|---|
 | Deployed and working | Live demo on Render (degraded mode), Docker image, every page and API |
-| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 32 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
-| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis), tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on. A free alternative runs the same loop on Groq's open-weight models, tested against a mocked Groq server; see [Free AI option](#free-ai-option-groq) |
+| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 38 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
+| Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis), tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on. A free alternative runs the same loop on Groq's open-weight models: tested against a mocked Groq server and spot-checked with a real key; see [Free AI option](#free-ai-option-groq) |
 | Synthetic | All customers, and the AI cost/latency history on the dashboard (labelled "seeded sample") |
 
 Details: [docs/06-limitations.md](docs/06-limitations.md).
@@ -58,7 +58,7 @@ If Claude Code warns that its own `/login` is expiring, run `/login` there befor
 
 ### Free AI option (Groq)
 
-With no Claude key, the agent can run on Groq's free tier: no card needed, open-weight models, about 1,000 requests a day. That is enough for a few hundred customer messages. `app/groq_adapter.py` translates the app's Claude-style requests to Groq's OpenAI-compatible API and back, so the agent loop, tools, guardrails, analysis and evals are unchanged. Claude remains the production choice; see [model selection](docs/03-model-selection.md#free-tier-alternative-groq).
+With no Claude key, the agent can run on Groq's free tier: no card needed, open-weight models. The binding limit is 8,000 tokens a minute per model, and one customer message costs roughly 5,000-10,000 tokens (each agent step resends the prompt and tool list), so it handles about two customer messages a minute: fine for a demo, not for production traffic. `app/groq_adapter.py` translates the app's Claude-style requests to Groq's OpenAI-compatible API and back, so the agent loop, tools, guardrails, analysis and evals are unchanged. Claude remains the production choice; see [model selection](docs/03-model-selection.md#free-tier-alternative-groq).
 
 1. Create a free key at console.groq.com (API Keys → Create API Key).
 2. Add it to `.env` (locally) or to the host's environment variables (Render → Environment):
@@ -70,12 +70,12 @@ With no Claude key, the agent can run on Groq's free tier: no card needed, open-
 
 3. Run `python -m scripts.check_llm`. It confirms the key works, the configured models exist, and tool calls and JSON output both work. Defaults: `openai/gpt-oss-120b` (agent), `qwen/qwen3.8-27b` (fallback, judge) and `openai/gpt-oss-20b` (analysis). Override them with `GROQ_AGENT_MODEL`, `GROQ_FALLBACK_MODEL`, `GROQ_FAST_MODEL` and `GROQ_JUDGE_MODEL` if Groq retires one; the script lists what your key can use.
 
-On the free tier, hitting a rate limit makes the turn switch to the fallback model, and then to degraded mode, so customers always get a reply.
+On the free tier, a rate-limited call moves to the next model. If all three are limited, the app waits once for the first to free up (at most `GROQ_MAX_WAIT_SECONDS`, default 25), then falls back to degraded mode, so customers always get a reply. Tested with a real key: replies call the tools for every figure and read correctly; rapid back-to-back messages sometimes take 20-45 s or get a degraded reply.
 
 Tests and evals:
 
 ```bash
-python -m pytest -q                    # 32 unit + mocked-LLM tests (Claude and Groq paths)
+python -m pytest -q                    # 38 unit + mocked-LLM tests (Claude and Groq paths)
 python -m evals.run_evals              # scenario + QA + regression evals (LLM mode if a key is set)
 python -m evals.benchmark_models       # model x effort grid (needs a key; about USD 1-3 per config)
 python -m scripts.simulate_traffic     # LLM-simulated customers talking to the agent (needs a key)
