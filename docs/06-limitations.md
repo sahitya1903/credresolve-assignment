@@ -4,7 +4,7 @@
 
 | Area | Status |
 |---|---|
-| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (27 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
+| Degraded-mode agent, tools, pricing, guardrails, CRM, follow-ups, scheduler, reporting, dashboard APIs | Verified: unit tests (28 pass), eval suite (9/9 mandatory), end-to-end smoke run, every API endpoint returns 200 on the seeded database |
 | LLM agent loop (request shape, tool loop, rewrite, fallback, degraded fallback) | Verified only against a **fake Anthropic client** in `tests/test_llm_loop.py` |
 | LLM agent against the real API | **Not run.** There were no credentials on the build machine. The first thing to do with a key: `python -m evals.run_evals` and `python -m evals.benchmark_models` |
 | Docker image | Built and run locally: it starts in ~10 s as a non-root user and seeds itself; every page loads, and chat, reports, failure switches and file writes work |

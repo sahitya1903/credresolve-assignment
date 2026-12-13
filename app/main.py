@@ -38,17 +38,17 @@ def _admin(token: str | None) -> None:
 
 # ---------------- pages ----------------
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def index() -> Any:
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/chat", response_class=HTMLResponse)
+@app.api_route("/chat", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def chat_page() -> Any:
     return FileResponse(STATIC / "chat.html")
 
 
-@app.get("/dashboard", response_class=HTMLResponse)
+@app.api_route("/dashboard", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def dashboard_page() -> Any:
     return FileResponse(STATIC / "dashboard.html")
 
@@ -73,7 +73,8 @@ def report_file(name: str) -> Any:
 
 # ---------------- health ----------------
 
-@app.get("/api/health")
+# HEAD too: uptime monitors (used to keep the free Render instance awake) often probe with HEAD
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health() -> dict:
     return {"ok": True, "llm_enabled": settings.llm_enabled,
             "mode": "llm" if settings.llm_enabled else "degraded (no ANTHROPIC_API_KEY)",

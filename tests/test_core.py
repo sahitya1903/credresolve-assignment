@@ -142,3 +142,12 @@ def test_funnel_backfill_is_monotonic():
     leads.advance_stage(l["id"], "survey_booked")
     types = {e["type"] for e in db.query("SELECT type FROM events WHERE lead_id=?", [l["id"]])}
     assert {"stage_contacted", "stage_engaged", "stage_qualified", "stage_quote_shared", "stage_survey_booked"} <= types
+
+
+def test_health_and_pages_answer_head_for_uptime_monitors():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as c:
+        for path in ("/api/health", "/", "/chat", "/dashboard"):
+            assert c.head(path).status_code == 200, path
+        assert c.get("/api/health").json()["ok"] is True

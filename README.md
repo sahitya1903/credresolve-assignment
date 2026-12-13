@@ -30,7 +30,7 @@ The live demo runs in degraded mode: it has no API key, so a rule-based responde
 | | |
 |---|---|
 | Deployed and working | Live demo on Render (degraded mode), Docker image, every page and API |
-| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 27 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
+| Measured | 9/9 mandatory scenarios and 13/13 runnable scenarios pass; product-knowledge QA 86.4%; 0% invented price amounts; 28 tests pass. All in degraded mode ([results](evals/results/sample_degraded_baseline.md)) |
 | Implemented, not yet run live | Claude agent loop (Opus 5.5 → Sonnet 5.5 fallback, Haiku 5.5 analysis). It is tested against a mocked API client; set `ANTHROPIC_API_KEY` to switch it on |
 | Synthetic | All customers, and the AI cost/latency history on the dashboard (labelled "seeded sample") |
 
@@ -59,7 +59,7 @@ If Claude Code warns that its own `/login` is expiring, run `/login` there befor
 Tests and evals:
 
 ```bash
-python -m pytest -q                    # 27 unit + mocked-LLM tests
+python -m pytest -q                    # 28 unit + mocked-LLM tests
 python -m evals.run_evals              # scenario + QA + regression evals (LLM mode if a key is set)
 python -m evals.benchmark_models       # model x effort grid (needs a key; about USD 1-3 per config)
 python -m scripts.simulate_traffic     # LLM-simulated customers talking to the agent (needs a key)
