@@ -3,6 +3,7 @@
     python -m evals.run_evals                     # scenarios + product-knowledge QA (+ judge if API key)
     python -m evals.run_evals --suite regression  # replay human-confirmed mistakes
     python -m evals.run_evals --simulate          # LLM-simulated customers continue after the scripted turns
+    python -m evals.run_evals --pace 45           # wait between turns (free tiers with per-minute token limits)
     AGENT_MODEL=claude-sonnet-5-5 python -m evals.run_evals --tag sonnet   # model benchmarking
 
 Runs against an isolated database (evals/eval.db) so it never touches demo data.
@@ -30,6 +31,14 @@ from evals.scenarios import SCENARIOS, Run, resolve_turn  # noqa: E402
 from evals.sim import simulated_customer, transcript_of  # noqa: E402
 
 RESULTS = ROOT / "evals" / "results"
+PACE_SECONDS = 0.0      # --pace: pause before each LLM-backed turn, so rate limits don't decide the result
+OUTAGE_SCENARIOS = ("llm_outage",)   # degraded replies are the expected behaviour there
+
+
+def say(lead_id: str, text: str, sync_analysis: bool = True) -> dict:
+    if PACE_SECONDS and settings.llm_enabled:
+        time.sleep(PACE_SECONDS)
+    return agent.handle_message(lead_id, text, "whatsapp", sync_analysis=sync_analysis)
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -54,6 +63,7 @@ def judge(scn_name: str, focus: str, transcript: str) -> dict | None:
     if not settings.llm_enabled:
         return None
     from app import prompts
+    time.sleep(PACE_SECONDS)
     try:
         data, _ = llm.call_json(purpose="eval_judge", models=[settings.judge_model, settings.agent_model],
                                 system=JUDGE_SYSTEM, schema=JUDGE_SCHEMA,
@@ -84,13 +94,13 @@ def run_scenarios(simulate: bool) -> list[dict]:
                 s.setup(lead["id"])
             turns = [resolve_turn(t) for t in s.turns]
             for t in turns:
-                run.outputs.append(agent.handle_message(lead["id"], t, "whatsapp", sync_analysis=True))
+                run.outputs.append(say(lead["id"], t))
             if simulate and settings.llm_enabled:
                 for _ in range(3):
                     nxt = simulated_customer(s.persona, transcript_of(lead["id"]))
                     if not nxt or run.lead["opted_out"]:
                         break
-                    run.outputs.append(agent.handle_message(lead["id"], nxt, "whatsapp", sync_analysis=True))
+                    run.outputs.append(say(lead["id"], nxt))
             if s.after:
                 s.after(run)
         except Exception as e:  # a crash is a failed scenario, not a crashed eval run
@@ -128,8 +138,9 @@ def run_scenarios(simulate: bool) -> list[dict]:
                             for v in f["violations"]],
             "turn_latency_ms": lat, "seconds": round(time.perf_counter() - t0, 1), "transcript": tr,
         })
-        print(f"  {'PASS' if out[-1]['passed'] else 'FAIL'}  {s.name}"
-              + ("" if out[-1]["passed"] else "  <- " + "; ".join(c["name"] for c in checks if not c["passed"])))
+        print(f"  {'PASS' if out[-1]['passed'] else 'FAIL'}  {s.name}  modes={out[-1]['modes']}"
+              + ("" if out[-1]["passed"] else "  <- " + "; ".join(c["name"] for c in checks if not c["passed"])),
+              flush=True)
     clock.reset()
     return out
 
@@ -145,7 +156,7 @@ def run_qa() -> list[dict]:
     for item in qa:
         lead = leads.create_lead(f"Eval QA {item['id']}", None, f"{item['id']}@eval.example", "Pune", "website",
                                  synthetic=1)
-        r = agent.handle_message(lead["id"], item["q"], "whatsapp", sync_analysis=False)
+        r = say(lead["id"], item["q"], sync_analysis=False)
         reply = r.get("reply") or ""
         ok = all(contains_group(reply, g) for g in item.get("all_of", [])) and \
             not any(n.lower() in reply.lower() for n in item.get("none_of", []))
@@ -163,7 +174,7 @@ def run_regression() -> list[dict]:
     for c in cases:
         lead = leads.create_lead(f"Regression {c['id']}", None, f"{c['id']}@eval.example", "Pune", "website",
                                  synthetic=1)
-        outs = [agent.handle_message(lead["id"], t, "whatsapp", sync_analysis=True) for t in c["customer_turns"]]
+        outs = [say(lead["id"], t) for t in c["customer_turns"]]
         last = outs[-1].get("reply") if outs else ""
         repeated = c["flag_type"] in [v["type"] for o in outs for f in o["trace"].get("flags", [])
                                       if f["stage"] == "final" for v in f["violations"]]
@@ -198,6 +209,7 @@ def summarize(scn: list[dict], qa: list[dict], reg: list[dict], tag: str) -> dic
     agent_cost = sum(c["cost_usd"] or 0 for c in calls if c["purpose"] in ("agent_turn", "analysis", "followup_compose"))
     convs = len(ran) + len(qa)
     judged = [s["judge"] for s in ran if s.get("judge")]
+    modes = [m for s in ran if s["id"] not in OUTAGE_SCENARIOS for m in s["modes"]] + [q["mode"] for q in qa]
     quals = [s["qualification"] for s in ran if s.get("qualification")]
 
     def get(sid):
@@ -221,6 +233,9 @@ def summarize(scn: list[dict], qa: list[dict], reg: list[dict], tag: str) -> dic
         "turn_latency_p95_ms": round(sorted(lat)[int(0.95 * (len(lat) - 1))]) if lat else None,
         "llm_cost_usd_total": round(sum(c["cost_usd"] or 0 for c in calls), 4),
         "agent_cost_per_conversation_inr": round(agent_cost * USD_TO_INR / max(convs, 1), 2),
+        # Share of replies that fell back to the rule-based responder (outage scenarios excluded). In LLM mode this
+        # should be ~0; if it is not, part of the result measures degraded mode, not the model.
+        "degraded_reply_share_pct": round(100 * modes.count("degraded") / len(modes), 1) if modes else None,
         "llm_success_rate_pct": round(100 * sum(c["success"] for c in calls) / len(calls), 1) if calls else None,
         "regression_cases_passed": f"{sum(r['passed'] for r in reg)}/{len(reg)}" if reg else "0/0",
     }
@@ -261,11 +276,15 @@ def main() -> None:
     ap.add_argument("--suite", choices=["all", "scenarios", "qa", "regression"], default="all")
     ap.add_argument("--simulate", action="store_true")
     ap.add_argument("--tag", default="default")
+    ap.add_argument("--pace", type=float, default=0.0, help="seconds to wait before each LLM-backed turn")
     a = ap.parse_args()
+    global PACE_SECONDS
+    PACE_SECONDS = a.pace
     db.reset_all()
     for k in failures.SWITCHES:
         failures.set_(k, failures.SWITCHES[k])
-    print(f"Mode: {'LLM (' + settings.agent_model + ')' if settings.llm_enabled else 'DEGRADED - no ANTHROPIC_API_KEY'}")
+    print(f"Mode: {'LLM (' + settings.agent_model + ')' if settings.llm_enabled else 'DEGRADED - no ' + settings.api_key_name}",
+          flush=True)
     scn = run_scenarios(a.simulate) if a.suite in ("all", "scenarios") else []
     qa = run_qa() if a.suite in ("all", "qa") else []
     reg = run_regression() if a.suite in ("all", "regression") else []

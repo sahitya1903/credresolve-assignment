@@ -352,7 +352,8 @@ def evals_latest() -> dict:
         row["summary"] = json.loads(row["summary_json"])
         return row
     results = settings.data_dir.parent / "evals" / "results"
-    for name in ("latest.json", "sample_degraded_baseline.json"):
+    # a local run first, then the committed samples: the live agent (Groq) before the rule-based baseline
+    for name in ("latest.json", "sample_groq_gpt_oss_120b.json", "sample_degraded_baseline.json"):
         if (results / name).exists():
             return {"summary": json.loads((results / name).read_text(encoding="utf-8")), "file": name}
     return {}

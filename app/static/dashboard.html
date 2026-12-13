@@ -260,7 +260,7 @@ async function loadAI() {
      <td style="max-width:280px">${esc((f.reply||'').slice(0,220))}</td><td><button onclick="rev(${f.id},'confirmed')">Confirm</button><button onclick="rev(${f.id},'false_positive')">False positive</button></td></tr>`).join('');
   const ev = await api('/api/evals');
   if (ev.summary) { const s = ev.summary;
-    $('evals').innerHTML = `<div class="muted">Run ${esc(s.run_at||'')} | mode ${esc(s.mode||'')} | model ${esc(s.agent_model||'')}</div><table class="data">` +
+    $('evals').innerHTML = `<div class="muted">Run ${esc(s.run_at||'')} | mode ${esc(s.mode||'')} | model ${esc(s.agent_model||'')}</div>${s.note ? `<p class="muted">${esc(s.note)}</p>` : ''}<table class="data">` +
       Object.entries(s.metrics || {}).map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</td></tr>`).join('') + '</table>' +
       (s.scenarios ? '<h3 style="margin-top:10px">Scenarios</h3><table class="data"><tr><th>Scenario</th><th>Pass</th><th>Checks</th></tr>' + s.scenarios.map(x => `<tr><td>${esc(x.name)}</td><td>${x.passed ? 'PASS' : 'FAIL'}</td><td class="muted">${esc(x.checks.map(c => (c.passed ? 'ok ' : 'FAIL ') + c.name).join(' | '))}</td></tr>`).join('') + '</table>' : ''); }
 }
